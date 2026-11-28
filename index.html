@@ -813,7 +813,7 @@ function renderOct(){const el=$('octSeg');if(!el)return;el.innerHTML=[-2,-1,0,1,
 /* ---------- TIENI PREMUTO = AGGIUNGI ALLA CATENA ---------- */
 const LP_MS=600;let lpReady=null,lpT=null,lpXY=null,lpFired=false,lpEl=null;
 function lpStart(e,getC,el){lpCancel();lpFired=false;lpXY=[e.clientX,e.clientY];lpEl=el;if(el)el.classList.add('lp');
- lpT=setTimeout(()=>{lpT=null;const c=getC();if(!c)return;lpReady={r:c.r,t:c.t,ring:c.ring};
+ lpT=setTimeout(()=>{lpT=null;const c=getC();if(!c)return;lpReady=null;lpFired=true;askAdd({r:c.r,t:c.t,ring:c.ring});
   if(lpEl){lpEl.classList.remove('lp');lpEl.classList.add('lpok');const x=lpEl;setTimeout(()=>x.classList.remove('lpok'),500)}},LP_MS)}
 let askC=null,askT=null;
 function askAdd(c){askC={r:c.r,t:c.t,ring:c.ring};const el=$('ask');el.querySelector('b').textContent=nameOf(c);el.querySelector('.tile').setAttribute('style',tileSt(c));el.querySelector('.tile').textContent=nameOf(c);
