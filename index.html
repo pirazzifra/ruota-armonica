@@ -1899,8 +1899,8 @@ function doDown(a,b){if(!a||a==='none')return;
  ({rpPrev:()=>rpStep(-1),rpNext:()=>rpStep(1),
   arpNext:()=>{const i=MODES.findIndex(m=>m[0]===S.arp.mode),j=(i+1)%MODES.length;S.arp.mode=MODES[j][0];if(S.arp.on)renderInline();RT.sig='';save();toast('Arpeggio: '+MODES[j][1]+(S.arp.on?'':' (attivo quando premi Y)'))},
   vcNext:()=>vcStep(1),vcPrev:()=>vcStep(-1),addSel:()=>{if(last)chainAdd(last)},
-  xhold:()=>{if(xHeld){xHeld=false;if(holdN){holdN--;chordUp(0)}if(!holdN&&!padHeld.length){latch=null;pulse=null;release(0);stopClockIfIdle()}toast('Hold spento')}else{xHeld=true;holdN++;chordDown(ensureLast(),false);toast('Hold: '+nameOf(last)+' resta acceso · scegli con la levetta e premi A per cambiarlo · X per spegnere')}xUI()},
-  holdcur:()=>{holdN++;chordDown(ensureLast(),false)},setfree:()=>{if(last){S.free={r:last.r,t:last.t,ring:last.ring};toast(nameOf(last)+' è l’accordo libero')}},
+  xhold:()=>{if(xHeld){xHeld=false;if(holdN){holdN--;chordUp(0)}if(!holdN&&!padHeld.length){latch=null;pulse=null;release(0);stopClockIfIdle()}toast('Hold spento')}else{xHeld=true;holdN++;chordDown(ensureLast());toast('Hold: '+nameOf(last)+' resta acceso · scegli con la levetta e premi A per cambiarlo · X per spegnere')}xUI()},
+  holdcur:()=>{holdN++;chordDown(ensureLast())},setfree:()=>{if(last){S.free={r:last.r,t:last.t,ring:last.ring};toast(nameOf(last)+' è l’accordo libero')}},
   arp:arpRun,style:()=>{setArp(!S.arp.on);toast(S.arp.on?'Arpeggio':'Tutte le note insieme')},arpOn:()=>setArp(true),arpOff:()=>setArp(false),latch:toggleHold,
   mnext:()=>{const i=MODES.findIndex(m=>m[0]===S.arp.mode);S.arp.mode=MODES[(i+1)%MODES.length][0];renderInline();toast('Figura: '+MODES[(i+1)%MODES.length][1])},
   mprev:()=>{const i=MODES.findIndex(m=>m[0]===S.arp.mode);S.arp.mode=MODES[(i+MODES.length-1)%MODES.length][0];renderInline();toast('Figura: '+MODES[(i+MODES.length-1)%MODES.length][1])},
@@ -2018,7 +2018,7 @@ function chainNavDel(){if(rStickLearn())return;if(!S.chain.length){toast('La cat
 function guideToggle(){initAudio();if(playing||latch||pulse||chain.on||held.length||xHeld){xHeld=false;holdN=0;padHeld=[];if(playing)haltMain(false);stopLive();midiPanic();toast('■ Stop');return}
  if(S.chain.length){chainPlay();toast('▶ Catena')}else toast('La catena è vuota: tieni premuto un accordo per aggiungerlo')}
 function spaceToggle(){initAudio();if(playing||latch||pulse||chain.on||held.length||xHeld){xHeld=false;holdN=0;padHeld=[];if(playing)haltMain(false);stopLive();midiPanic();toast('■ Stop')}
- else if(S.chain.length){chainPlay();toast('▶ Catena')}else if(S.mode!=='sketch'&&S.notes.length){playMain();toast('▶ Piano roll')}else{xHeld=true;holdN++;chordDown(ensureLast(),false);toast('▶ '+nameOf(last))}}
+ else if(S.chain.length){chainPlay();toast('▶ Catena')}else if(S.mode!=='sketch'&&S.notes.length){playMain();toast('▶ Piano roll')}else{xHeld=true;holdN++;chordDown(ensureLast());toast('▶ '+nameOf(last))}}
 window.addEventListener('keydown',e=>{if(e.code!=='Space'&&e.key!==' ')return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)spaceToggle()},{capture:true});
 window.addEventListener('keyup',e=>{if((e.code==='Space'||e.key===' ')&&!(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)))e.preventDefault()},{capture:true});
 let guardOn=false,wakeL=null;
