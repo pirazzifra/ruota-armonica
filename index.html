@@ -488,7 +488,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>inverte arpeggio ↔ note insieme per tutta la catena finché non lo ripremi; gli accordi restano salvati com’erano</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -1124,6 +1124,12 @@ function drawAdsr(){const el=$('adsrG');if(!el)return;const[a,d,s,r]=S.env,hold=
  const pts=[[0,y(0)],[X(a),y(1)],[X(a+d),y(s)],[X(a+d+hold),y(s)],[300,y(0)]];
  el.innerHTML=`<path d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}Z" fill="${c}" fill-opacity=".07" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
 function syncToggles(){$('holdB').classList.toggle('on',S.hold);$('arpB').classList.toggle('on',S.arp.on);renderInline()}
+function yFlip(){arpFlip=!arpFlip;const c=chain.on&&S.chain[chain.i];
+ if(c){const on=!!(c.arp&&c.arp.on)!==arpFlip;chainApplying=true;try{S.arp.on=on}finally{chainApplying=false}
+  if(on){pulse=null;latch=c.ns;uiHarm=c.ns;dirty=true;startClock()}else{latch=null;const per=PPQ*S.chainBeats,left=per-((tick-(chain.k0||0))%per);initAudio();strumPlay(c.ns,nowT()+.01,Math.max(.25,left*tickD()*.95),.95)}
+  syncToggles()}
+ else{chainApplying=true;try{setArp(!S.arp.on)}finally{chainApplying=false}}
+ renderChain();toast(arpFlip?'Y: arpeggio ⇄ insieme invertiti (la catena resta salvata com’è)':'Y: accordi come salvati')}
 function setArp(on){const A=S.arp;if(A.on===on)return;A.on=on;initAudio();
  if(!on){latch=null;if(S.hold&&last&&!chain.on){pulse={ns:liveNotes(last),k0:null};startClock()}stopClockIfIdle()}
  else{pulse=null;if(last&&!playing&&(S.hold||pressing)){release(0);latch=liveNotes(last);uiHarm=latch;startClock()}}
@@ -1149,7 +1155,7 @@ let chNav=-1,chNavT=null,chNavA=0,chNavR=0;
 function renderChain(){
  $('slots').style.setProperty('--beat',(60/(S.bpm||110)).toFixed(3)+'s');
  if(chNav>=S.chain.length)chNav=S.chain.length-1;
- $('chainT').textContent=S.chain.length?'· '+S.chain.length+' accordi · '+S.chainBeats+' battiti ciascuno':'';
+ $('chainT').textContent=(S.chain.length?'· '+S.chain.length+' accordi · '+S.chainBeats+' battiti ciascuno':'')+(arpFlip?' · ⇄ Y: arpeggio/insieme invertiti':'');
  $('beatsSeg').innerHTML=[1,2,4,8].map(v=>`<button class="${S.chainBeats===v?'on':''}" data-set="chainBeats" data-v="${v}">${v}</button>`).join('');
  $('chainPlayB').textContent=chain.on?'■ Ferma':'▶ Catena';
  $('slots').innerHTML=S.chain.length?S.chain.map((c,i)=>{const sel=same(c,last)&&!chain.on;return `<div class="slot g${chain.on&&i===chain.i?' now':''}${i===chNav?' nav':''}" style="${tileSt(c,sel)}" data-act="slot" data-i="${i}"><div><div class="ro">${i+1} · ${roman(c)}${c.arp?(c.arp.on?' · arp '+((MODES.find(m=>m[0]===c.arp.mode)||[0,''])[1]):' · '+((VCM.find(v=>v[0]===c.vc)||[0,''])[1])):''}</div><div class="nm">${nameOf(c)}</div></div><div class="cnt"><span class="nsel"><span class="nb" data-act="slotn" data-i="${i}" data-d="-1" aria-label="Meno note">−</span><b>${c.ns.length}</b><span class="nb" data-act="slotn" data-i="${i}" data-d="1" aria-label="Più note">+</span></span><small>note</small></div><span class="dup" data-act="slotdup" data-i="${i}" aria-label="Duplica" title="Duplica">⧉</span><span class="x" data-act="slotx" data-i="${i}" aria-label="Togli" title="Togli">✕</span></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Vuota: tieni premuto un accordo (sulla ruota, nei seguiti o negli ultimi suonati) oppure tocca “+ Catena”.</div>'}
@@ -1174,9 +1180,10 @@ function chainTick(k,t){
 /* impostazioni di ogni accordo della catena: arpeggio (on/off, figura), modalità accordo, rivolto, ottava, numero di note.
    Mentre la catena suona, ogni modifica viene salvata subito nell'accordo che sta suonando. */
 let chainApplying=false;
-function playSet(){return{arp:{on:!!S.arp.on,mode:S.arp.mode},vc:S.vc.mode,inv:S.inv||0,oct:S.inOct||0,nAdj:S.nAdj||0,single:!!S.single}}
+let arpFlip=false;
+function playSet(){return{arp:{on:!!S.arp.on!==arpFlip,mode:S.arp.mode},vc:S.vc.mode,inv:S.inv||0,oct:S.inOct||0,nAdj:S.nAdj||0,single:!!S.single}}
 function voicedWith(c){const sv={vc:S.vc.mode,inv:S.inv,oct:S.inOct,nAdj:S.nAdj,single:S.single};try{if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;S.single=false;return voiced(c,false)}finally{S.vc.mode=sv.vc;S.inv=sv.inv;S.inOct=sv.oct;S.nAdj=sv.nAdj;S.single=sv.single}}
-function chainApply(c){if(!c.arp)return;chainApplying=true;try{S.arp.on=!!c.arp.on;if(c.arp.mode)S.arp.mode=c.arp.mode;if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;
+function chainApply(c){if(!c.arp)return;chainApplying=true;try{S.arp.on=!!c.arp.on!==arpFlip;if(c.arp.mode)S.arp.mode=c.arp.mode;if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;
  if(!!c.single!==!!S.single){S.single=!!c.single;schedUI(0,buildWheel)}}finally{chainApplying=false}}
 function chainCapture(){if(!chain.on||chainApplying)return;const c=S.chain[chain.i];if(!c)return;const p=playSet(),old={arp:c.arp,vc:c.vc,inv:c.inv,oct:c.oct,nAdj:c.nAdj,single:c.single};
  if(JSON.stringify(p)===JSON.stringify(old))return;const wasArp=!!(c.arp&&c.arp.on);Object.assign(c,p);c.ns=voiced(c,false);if(S.arp.on){latch=c.ns;uiHarm=c.ns;dirty=true}
@@ -1957,7 +1964,7 @@ function doDown(a,b){if(!a||a==='none')return;
   vcNext:()=>vcStep(1),vcPrev:()=>vcStep(-1),addSel:()=>{if(last)chainAdd(last)},
   xhold:()=>{if(xHeld){xHeld=false;if(holdN){holdN--;chordUp(0)}if(!holdN&&!padHeld.length){latch=null;pulse=null;release(0);stopClockIfIdle()}toast('Hold spento')}else{xHeld=true;holdN++;chordDown(ensureLast());toast('Hold: '+nameOf(last)+' resta acceso · scegli con la levetta e premi A per cambiarlo · X per spegnere')}xUI()},
   holdcur:()=>{holdN++;chordDown(ensureLast())},setfree:()=>{if(last){S.free={r:last.r,t:last.t,ring:last.ring};toast(nameOf(last)+' è l’accordo libero')}},
-  arp:arpRun,style:()=>{setArp(!S.arp.on);toast(S.arp.on?'Arpeggio':'Tutte le note insieme')},arpOn:()=>setArp(true),arpOff:()=>setArp(false),latch:toggleHold,
+  arp:arpRun,style:()=>yFlip(),arpOn:()=>setArp(true),arpOff:()=>setArp(false),latch:toggleHold,
   mnext:()=>{const i=MODES.findIndex(m=>m[0]===S.arp.mode);S.arp.mode=MODES[(i+1)%MODES.length][0];renderInline();toast('Figura: '+MODES[(i+1)%MODES.length][1])},
   mprev:()=>{const i=MODES.findIndex(m=>m[0]===S.arp.mode);S.arp.mode=MODES[(i+MODES.length-1)%MODES.length][0];renderInline();toast('Figura: '+MODES[(i+MODES.length-1)%MODES.length][1])},
   rup:()=>{S.arp.rate=R[Math.min(R.length-1,ri+1)];renderInline()},rdn:()=>{S.arp.rate=R[Math.max(0,ri-1)];renderInline()},
