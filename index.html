@@ -165,8 +165,8 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #wheel g.sounding path{stroke:#fff!important;stroke-width:3.2!important;animation:sndp .6s ease-in-out infinite alternate}
 @keyframes sndp{from{filter:drop-shadow(0 0 3px #fff)}to{filter:drop-shadow(0 0 11px #fff)}}
 #wheel g.wasp path{stroke:#fff!important;stroke-width:2.4!important;filter:none}
-#chOv .chNext.blink{animation:nxb .24s ease-in-out infinite alternate}
-@keyframes nxb{from{fill-opacity:.05;stroke-width:1.8}to{fill-opacity:.6;stroke-width:3.6}}
+#chOv .chNext.blink{animation:nxb .085s steps(1,end) infinite alternate}
+@keyframes nxb{from{fill-opacity:0;stroke-width:1.8}to{fill-opacity:.7;stroke-width:4}}
 #inlBox{margin-top:8px;border-radius:12px;background:var(--btn);padding:0 12px}
 #inlBox summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:40px}
 #inlBox summary::-webkit-details-marker{display:none}
@@ -464,7 +464,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>velocity giù / su (più premi, più veloce cambia; valore in alto accanto ai BPM)</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>velocity giù / su (più premi, più veloce cambia; valore in alto accanto ai BPM)</span><b>RB tenuto + LT / RT</b><span>filtro: LT chiude, RT apre (sul Tone è il Cutoff, CC16). RB premuto da solo fa come prima</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -1975,6 +1975,7 @@ function poll(){try{
  for(let i=0;i<Math.min(16,gp.buttons.length);i++){if(i===6||i===7)continue;const b=gp.buttons[i],p=b.pressed||b.value>.5;
   if(p&&!prevB[i]&&padLearnBtn(i)){prevB[i]=p;continue}
   if(i>=12&&i<=15&&!learn){if(p&&!prevB[i])try{dpad(i)}catch(e){console.error(e)}prevB[i]=p;continue}
+  if(i===5&&!learn){if(p&&!prevB[i]){rbHeld=true;rbUsed=false}if(!p&&prevB[i]){rbHeld=false;if(!rbUsed){try{doDown(m.btn[5],5);doUp(m.btn[5],5)}catch(e){console.error(e)}}}prevB[i]=p;continue}
   if(i===11&&!learn&&!rStickLearn()){if(p&&!prevB[i])try{chainNavDel()}catch(e){console.error(e)}prevB[i]=p;continue}
   if(i===9&&!learn){if(p&&!prevB[i])try{guideToggle()}catch(e){console.error(e)}prevB[i]=p;continue}
   if(p&&!prevB[i]){if(learn)showRow('b'+i);else{try{doDown(m.btn[i],i)}catch(e){console.error(e)}try{gp.vibrationActuator&&i<4&&gp.vibrationActuator.playEffect('dual-rumble',{duration:25,strongMagnitude:.25,weakMagnitude:.25}).catch(()=>{})}catch(e){}}}
@@ -2042,12 +2043,17 @@ function chainNavDel(){if(rStickLearn())return;if(!S.chain.length){toast('La cat
  const c=S.chain.splice(chNav,1)[0];if(chain.on&&!S.chain.length)chainStop();save();chainNavShow();toast('Tolto '+nameOf(c)+(S.chain.length?'':' · catena vuota'))}
 function dpad(i){if(i===12||i===13){const v=clamp(S.inOct+(i===12?1:-1),-2,2);if(v===S.inOct){toast('Ottava già al limite ('+(v>0?'+':'')+v+')');return}S.inOct=v;renderOct();retrigger();save();toast('Ottava '+(v>0?'+':'')+v);return}
  const d=i===15?1:-1,c=ensureLast();last=ch((c.r+d+12)%12,c.t);renderSug();paintWheel();retrigger();toast((d>0?'▲ ':'▼ ')+nameOf(last))}
-let velT=0,velAcc=0,velToastT=0;
+let velT=0,velAcc=0,velToastT=0,rbHeld=false,rbUsed=false,fltTT=0;
+function setFlt(v){S.flt127=clamp(v,0,127);const r=Math.round(S.flt127),n=performance.now();
+ PP.cutoff.v=PP.cutoff.base=r/127;lastCC.cutoff=r;if(ctx&&pf)pf.frequency.setTargetAtTime(80*Math.pow(150,r/127),ctx.currentTime,.02);
+ if(mOut&&r!==setFlt.last&&!toneMuted()){setFlt.last=r;midiSend([0xB0|mch(),/digitone/i.test(mOut.name)?16:74,r])}
+ if(n-fltTT>200){fltTT=n;toast('Filtro '+r+(r<20?' · chiuso':r>115?' · aperto':''))}save()}
 function velUI(){const e=$('velV');if(e)e.innerHTML=Math.round(S.vel||100)+'<small style="color:var(--mu)"> vel</small>'}
 function setVel(v,tt){S.vel=clamp(v,1,127);velUI();save();const n=performance.now();if(tt!==false&&n-velToastT>250){velToastT=n;toast('Velocity '+Math.round(S.vel))}}
 const trigLearn=i=>S.maps.some(M=>M.src.k==='tr'&&M.src.i===i);
 function velTrig(){const n=performance.now(),dt=velT?Math.min(.1,(n-velT)/1000):0;velT=n;if(learn||(typeof LRN!=='undefined'&&LRN.on))return;
  const up=trigLearn(7)?0:ana.rt,dn=trigLearn(6)?0:ana.lt,d=(up>.08?up:0)-(dn>.08?dn:0);if(!d)return;
+ if(rbHeld){rbUsed=true;setFlt((S.flt127==null?100:S.flt127)+d*dt*90);return}
  const v=(S.vel||100)+d*dt*70;if(Math.round(v)!==Math.round(S.vel||100))setVel(v);else S.vel=clamp(v,1,127)}
 function guideToggle(){initAudio();if(playing||latch||pulse||chain.on||held.length||xHeld){xHeld=false;holdN=0;padHeld=[];if(playing)haltMain(false);stopLive();midiPanic();toast('■ Stop');return}
  if(S.chain.length){chainPlay();toast('▶ Catena')}else toast('La catena è vuota: tieni premuto un accordo per aggiungerlo')}
