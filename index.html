@@ -186,6 +186,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #io #mst:empty{display:none}
 #io #ksStrip{margin:0;max-width:none}
 #io #midiMore{margin:2px 0 0;border:0;border-top:1px solid #2a2e36;border-radius:0;padding:6px 0 0;max-width:none}
+.bpm.trg{box-shadow:inset 0 0 0 1.5px #fff;border-radius:10px}
 #inlBox{margin-top:8px;border-radius:12px;background:var(--btn);padding:0 12px}
 #inlBox summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:40px}
 #inlBox summary::-webkit-details-marker{display:none}
@@ -361,7 +362,8 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
     <button class="tg" data-act="arp" id="arpB" aria-label="Arpeggiatore">Arp</button>
     <button class="tg" data-act="tuner" id="tunerB" aria-label="Che nota sto cantando?" title="Che nota sto cantando?" style="font-size:15px">♪?</button>
     <span class="sp"></span>
-    <div class="bpm" title="Velocity: forza delle note (LT abbassa, RT alza)"><button id="velDn" aria-label="Velocity meno">−</button><span id="velV">100</span><button id="velUp" aria-label="Velocity più">+</button></div>
+    <div class="bpm" id="fltBox" title="Cutoff del filtro (LT e RT a fondo insieme per comandarlo coi grilletti)"><button id="fltDn" aria-label="Cutoff meno">−</button><span id="fltV">100</span><button id="fltUp" aria-label="Cutoff più">+</button></div>
+    <div class="bpm" id="velBox" title="Velocity: forza delle note (LT e RT a fondo insieme per passare al cutoff)"><button id="velDn" aria-label="Velocity meno">−</button><span id="velV">100</span><button id="velUp" aria-label="Velocity più">+</button></div>
     <div class="bpm"><button id="bpmDn" aria-label="BPM meno">−</button><span id="bpmV">110</span><button id="bpmUp" aria-label="BPM più">+</button></div>
   </div>
   <div class="sbar"><span class="lab">Suono</span><select id="sCat" aria-label="Categoria suono"></select><select id="sPre" aria-label="Suono"></select><button class="fill" data-act="edit" id="editB">✎ Edit</button></div>
@@ -486,7 +488,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>velocity giù / su (più premi, più veloce cambia; valore in alto accanto ai BPM)</span><b>RB tenuto + LT / RT</b><span>filtro: LT chiude, RT apre (sul Tone è il Cutoff, CC16). RB premuto da solo fa come prima</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -2077,13 +2079,18 @@ let velT=0,velAcc=0,velToastT=0,rbHeld=false,rbUsed=false,fltTT=0;
 function setFlt(v){S.flt127=clamp(v,0,127);const r=Math.round(S.flt127),n=performance.now();
  PP.cutoff.v=PP.cutoff.base=r/127;lastCC.cutoff=r;if(ctx&&pf)pf.frequency.setTargetAtTime(80*Math.pow(150,r/127),ctx.currentTime,.02);
  if(mOut&&r!==setFlt.last&&!toneMuted()){setFlt.last=r;midiSend([0xB0|mch(),/digitone/i.test(mOut.name)?16:74,r])}
- if(n-fltTT>200){fltTT=n;toast('Filtro '+r+(r<20?' · chiuso':r>115?' · aperto':''))}save()}
-function velUI(){const e=$('velV');if(e)e.innerHTML=Math.round(S.vel||100)+'<small style="color:var(--mu)"> vel</small>'}
+ if(n-fltTT>200){fltTT=n;toast('Cutoff '+r+(r<20?' · chiuso':r>115?' · aperto':''))}velUI();save()}
+function velUI(){const e=$('velV');if(e)e.innerHTML=Math.round(S.vel||100)+'<small style="color:var(--mu)"> vel</small>';const f=$('fltV');if(f)f.innerHTML=Math.round(S.flt127==null?100:S.flt127)+'<small style="color:var(--mu)"> cut</small>'}
+function trigModeUI(){const a=$('velBox'),b=$('fltBox');if(a)a.classList.toggle('trg',S.trigMode!=='flt');if(b)b.classList.toggle('trg',S.trigMode==='flt')}
 function setVel(v,tt){S.vel=clamp(v,1,127);velUI();save();const n=performance.now();if(tt!==false&&n-velToastT>250){velToastT=n;toast('Velocity '+Math.round(S.vel))}}
 const trigLearn=i=>S.maps.some(M=>M.src.k==='tr'&&M.src.i===i);
 function velTrig(){const n=performance.now(),dt=velT?Math.min(.1,(n-velT)/1000):0;velT=n;if(learn||(typeof LRN!=='undefined'&&LRN.on))return;
- const up=trigLearn(7)?0:ana.rt,dn=trigLearn(6)?0:ana.lt,d=(up>.08?up:0)-(dn>.08?dn:0);if(!d)return;
- if(rbHeld){rbUsed=true;setFlt((S.flt127==null?100:S.flt127)+d*dt*90);return}
+ const up=trigLearn(7)?0:ana.rt,dn=trigLearn(6)?0:ana.lt;
+ if(!trigLearn(6)&&!trigLearn(7)){const both=(dn>.85&&up>.85)||(dn>.38&&up>.38&&Math.abs(dn-up)<.05&&(velTrig.eq=(velTrig.eq||n))&&n-velTrig.eq>260);if(!(dn>.38&&up>.38&&Math.abs(dn-up)<.05))velTrig.eq=0;
+  if(both&&!velTrig.lock){velTrig.lock=true;S.trigMode=S.trigMode==='flt'?'vel':'flt';trigModeUI();save();toast(S.trigMode==='flt'?'LT / RT → Cutoff (LT chiude, RT apre)':'LT / RT → Velocity');return}
+  if(velTrig.lock){if(dn<.1&&up<.1)velTrig.lock=false;return}}
+ const d=(up>.08?up:0)-(dn>.08?dn:0);if(!d)return;
+ if(rbHeld||S.trigMode==='flt'){if(rbHeld)rbUsed=true;setFlt((S.flt127==null?100:S.flt127)+d*dt*90);return}
  const v=(S.vel||100)+d*dt*70;if(Math.round(v)!==Math.round(S.vel||100))setVel(v);else S.vel=clamp(v,1,127)}
 function guideToggle(){initAudio();if(playing||latch||pulse||chain.on||held.length||xHeld){xHeld=false;holdN=0;padHeld=[];if(playing)haltMain(false);stopLive();midiPanic();toast('■ Stop');return}
  if(S.chain.length){chainPlay();toast('▶ Catena')}else toast('La catena è vuota: tieni premuto un accordo per aggiungerlo')}
@@ -2279,7 +2286,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing
 /* ---------- AVVIO ---------- */
 buildWheel();renderOct();buildKeys();buildChroma();renderKeySel();wrUI();
 setBpm(S.bpm);renderScale();renderSoundSel();renderStrips();renderRollBar();renderChain();renderChains();renderIdeas();skUI();setMode(S.mode);$('iFind').oninput=renderIdeaList;$('ideaImp').onchange=e=>{const f=e.target.files[0];if(f)ideasImport(f);e.target.value=''};$('iName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ideaSave()}};syncToggles();$('chainsImp').onchange=e=>{const f=e.target.files[0];if(f)chainsImport(f);e.target.value=''};$('cName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();chainSave()}};Object.assign(ACT,{rSelM:()=>{rSelMode=!rSelMode;renderRollBar();toast(rSelMode?'Trascina sul piano roll per selezionare le note':'Trascina per spostarti')},rDel:()=>rollDelSel()});
-if(S.vel==null)S.vel=100;velUI();$('velDn').onclick=()=>setVel(Math.round(S.vel)-5);$('velUp').onclick=()=>setVel(Math.round(S.vel)+5);
+if(S.vel==null)S.vel=100;if(!S.trigMode)S.trigMode='vel';velUI();trigModeUI();$('fltDn').onclick=()=>setFlt(Math.round(S.flt127==null?100:S.flt127)-5);$('fltUp').onclick=()=>setFlt(Math.round(S.flt127==null?100:S.flt127)+5);$('velDn').onclick=()=>setVel(Math.round(S.vel)-5);$('velUp').onclick=()=>setVel(Math.round(S.vel)+5);
 renderTypes(null);midiInit();padInit();
 {const h=S.hist[0];last=h?ch(h.r,h.t,h.ring):diat(1);show(last,voiced(last,false),false);renderSug()}
 document.querySelectorAll('main>section.sec').forEach(c=>{const h=c.querySelector(':scope>h2');if(!h)return;
