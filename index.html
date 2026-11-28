@@ -1723,7 +1723,7 @@ function clkUI(){document.querySelectorAll('#clkSeg button').forEach((b,i)=>b.cl
  const st=$('clkSt');if(st)st.textContent=S.clk===1?'l’app manda tempo e start/stop al synth MIDI':S.clk===2?(clkDev()?'segue il clock del '+devShort(clkDev().name):'nessuna macchina collegata da seguire'):'';inSum()}
 function clkSend(b,t){if(S.clk===1&&mOut&&!(clkEcho&&mOut.name===clkEcho))midiSend([b],t)}
 function mFill(){const s=$('mout');let cur=s.value;s.length=1;let want=S.midiOut||'';MA.outputs.forEach(o=>{s.add(new Option(o.name,o.id));if(!cur&&want&&o.name===want)cur=o.id});if(!cur&&!want){for(const o of MA.outputs.values())if(/digitone/i.test(o.name)){cur=o.id;S.midiOut=o.name;save();break}}s.value=cur;mOut=MA.outputs.get(s.value)||null;sndAuto();mStat()}
-function mStat(){const tm=toneMuted();$('mst').style.color=tm?'var(--red)':'';$('mst').textContent=(tm?'● MUTO dal Tone · ':'')+(!MA?'MIDI non disponibile in questa finestra: apri l’app in Chrome (con cavo USB OTG il synth compare qui).':MA.outputs.size?(mOut?'→ '+mOut.name+' · canale '+$('mch').value+(S.thru?' · la tastiera suona il '+devShort(mOut.name):''):'Scegli il synth in “MIDI out”.'):'Nessun dispositivo MIDI collegato.')}
+function mStat(){const tm=toneMuted();$('mst').style.color=tm?'var(--red)':'';$('mst').textContent=(tm?'● MUTO dal Tone · ':'')+(!MA?'MIDI non disponibile in questa finestra: apri l’app in Chrome (con cavo USB OTG il synth compare qui).':MA.outputs.size?(mOut?'→ '+mOut.name+' · canale '+$('mch').value+(S.thru?' · la tastiera suona il '+devShort(mOut.name):''):'Scegli il synth in “MIDI out”.'):'Nessun dispositivo MIDI collegato.')+(()=>{try{return gpIdx!=null?' · 🎮 controller collegato':' · 🎮 controller: premi un tasto'}catch(e){return ''}})()}
 function midiInit(){sinkFill();$('sink').onchange=e=>sinkSet(e.target.value);for(let i=1;i<=16;i++)$('mch').add(new Option(i,i));$('mch').value=S.midiCh||1;$('minCh').innerHTML='<option value="0">Tutti</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');$('minCh').value=S.inCh||0;
  $('min').onchange=()=>{const v=$('min').value;S.midiIn=v==='*'||v===''?v:(MA&&MA.inputs.get(v)?MA.inputs.get(v).name:'*');save();inBind()};$('minCh').onchange=()=>{S.inCh=+$('minCh').value;save()};clkUI();
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(a=>{MA=a;mFill();inFill();learnUI();clkAuto();a.onstatechange=()=>{mFill();inFill();clkAuto();learnUI()}}).catch(()=>mStat());else mStat();
@@ -1898,7 +1898,7 @@ let tapTs=[];function tapTempo(){const t=performance.now();tapTs=tapTs.filter(x=
 let gpIdx=null,prevB=[],learn=false,lastPR=0,pollT=null;
 function poll(){try{
  const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=gpIdx!=null?gps[gpIdx]:null;
- if(!gp)for(const g of gps)if(g&&g.connected){gp=g;gpIdx=g.index;setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+g.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();break}
+ if(!gp)for(const g of gps)if(g&&g.connected){gp=g;gpIdx=g.index;toast('🎮 Controller collegato');setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+g.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();break}
  hot.clear();if(!gp)return;
  const dz=v=>Math.abs(v)<.1?0:(v-Math.sign(v)*.1)/.9,ax=gp.axes||[];
  ana={lx:dz(ax[0]||0),ly:dz(ax[1]||0),rx:dz(ax[2]||0),ry:dz(ax[3]||0),lt:gp.buttons[6]?gp.buttons[6].value:0,rt:gp.buttons[7]?gp.buttons[7].value:0};
@@ -1917,8 +1917,8 @@ function poll(){try{
  if(learn){if(Math.hypot(ana.lx,ana.ly)>.6)showRow('L');if(Math.hypot(ana.rx,ana.ry)>.6)showRow('R');if(ana.lt>.6)showRow('lt');if(ana.rt>.6)showRow('rt')}
 
 }catch(e){console.error(e)}}
-window.addEventListener('gamepadconnected',e=>{gpIdx=e.gamepad.index;setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+e.gamepad.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();initAudio()});
-window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===gpIdx){gpIdx=null;setTimeout(()=>hudDraw(0,0,true),0);guardStop();$('padState').innerHTML='Controller <b>scollegato</b>';ppReset();Object.assign(PF,{speed:1,dens:1,jump:0,vel:1,ratch:1,gate:null});BEND=1;if(pf){pf.frequency.value=20000;pf.Q.value=.7;pdrv.curve=null;applyFx()}stopLive();midiPanic()}});
+window.addEventListener('gamepadconnected',e=>{const nw=gpIdx==null;gpIdx=e.gamepad.index;if(nw)toast('🎮 Controller collegato');setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+e.gamepad.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();initAudio()});
+window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===gpIdx){gpIdx=null;toast('🎮 Controller scollegato');setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);guardStop();$('padState').innerHTML='Controller <b>scollegato</b>';ppReset();Object.assign(PF,{speed:1,dens:1,jump:0,vel:1,ratch:1,gate:null});BEND=1;if(pf){pf.frequency.value=20000;pf.Q.value=.7;pdrv.curve=null;applyFx()}stopLive();midiPanic()}});
 function setCfg(k){stopLive();padHeld=[];holdN=0;speedHold=1;if(k!==CUSTI)learn=false;S.pad.cfg=k;ppReset();applyPerf();save();renderCfg()}
 function renderCfg(){return;const card=(t,k)=>`<div class="cfg${k===S.pad.cfg?' act':''}" data-act="cfg" data-i="${k}"><b>${k+1} · ${t.name}</b>${t.sub}</div>`;
  $('cfgP').innerHTML=TPL.map((t,k)=>t.g==='P'?card(t,k):'').join('');$('cfgC').innerHTML=TPL.map((t,k)=>t.g==='C'?card(t,k):'').join('');
