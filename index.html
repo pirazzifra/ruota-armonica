@@ -179,6 +179,9 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #io button.on{box-shadow:inset 0 0 0 1.5px #fff}
 #io select{max-width:100%}
 #io #mch{min-width:64px}
+#io #profRow{margin-top:6px}
+#io #fm1Opt{gap:6px}
+#lrnS .chip{min-height:30px;font-size:12px}
 .iol{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
 .iol2{font-size:12px;color:var(--mu)}
 .ioc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
@@ -378,7 +381,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <div class="keyrow"><span class="lab" style="margin:0">Ottava</span><span class="seg" id="octSeg"></span><span class="hint" id="octR" style="margin:0"></span></div>
   <svg id="wheel" viewBox="-160 -160 320 320" aria-label="Ruota delle quinte"></svg>
   <div id="io">
-  <div class="ior"><span class="iol">Synth MIDI</span><div class="ioc"><select id="mout"><option value="">— nessuno —</option></select><span class="iol2">canale</span><select id="mch"></select><button data-act="midiTest">Test nota</button></div></div>
+  <div class="ior"><span class="iol">Synth MIDI</span><div class="ioc"><select id="mout"><option value="">— nessuno —</option></select><span class="iol2">canale</span><select id="mch"></select><button data-act="midiTest">Test nota</button></div><div class="ioc" id="profRow"><span class="iol2">tipo</span><select id="mprof" aria-label="Tipo di synth"></select><span id="fm1Opt" class="ioc" hidden><span class="iol2">effetti sul canale</span><select id="fm1Fx"></select><select id="fm1Fw" aria-label="Firmware FM-1"><option value="v16">firmware V16 o più</option><option value="v15">firmware V15 o prima</option></select></span></div></div>
   <div class="ior"><span class="iol">Audio</span><div class="ioc"><button id="appSndB" data-act="appSnd">Suono app: on</button><span id="sinkRow" class="ioc"><select id="sink"><option value="">Uscita predefinita</option></select><button data-act="sinkNames" id="sinkNamesB">Mostra i nomi</button></span></div></div>
   <div class="ior"><span class="iol">Controlli</span><div class="ioc"><button class="fill" data-act="mapOpen" id="mapB">🎛 Mappa e Impara</button><span id="mapSum" class="hint" style="margin:0"></span></div></div>
   <div id="mst"></div>
@@ -504,7 +507,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
  <div id="tnFb" hidden><p class="hint" style="margin:6px 0">Il microfono in diretta non è disponibile qui. Registra qualche secondo e ti dico che note hai cantato.</p><span class="btn rec fbtn">Registra<input type="file" id="tnCap" accept="audio/*" capture aria-label="Registra"></span></div>
 </div>
 <div id="mapP" role="dialog" aria-label="Mappa"><div class="bk" data-act="mapClose"></div><div class="pn">
- <div class="top"><strong>MAPPA</strong><span class="hint" style="margin:0 0 0 6px">tastiera e controller → Tone</span><span style="flex:1"></span><button class="fill" data-act="learn" id="lrnB">● Impara</button><button data-act="mapClear" id="mapClrB">Cancella tutto</button><button data-act="mapClose" aria-label="Chiudi" style="font-size:22px;color:var(--ink)">×</button></div>
+ <div class="top"><strong>MAPPA</strong><span class="hint" style="margin:0 0 0 6px">tastiera e controller → <span id="mapTgt">Tone</span></span><span style="flex:1"></span><button class="fill" data-act="learn" id="lrnB">● Impara</button><button data-act="mapClear" id="mapClrB">Cancella tutto</button><button data-act="mapClose" aria-label="Chiudi" style="font-size:22px;color:var(--ink)">×</button></div>
  <div id="lrnS"></div>
  <div class="devs"><div class="dev" id="devTone"></div><div class="dev" id="devKS"></div><div class="dev" id="devPad"></div></div>
  <div id="mapEd2"></div>
@@ -1644,7 +1647,7 @@ let clkManual=false,sndManual=false,thruManual=false,chManual=false;
 const thruMute=src=>!S.thru||!mOut||!src||mOut.name===src.name||isTgt(src.name);
 function thruAuto(){if(thruManual)return;const t=!!(mOut&&isTgt(mOut.name));if(t!==!!S.thru){S.thru=t;save();clkUI()}}
 /* se l'uscita MIDI è il Tone (o un'altra Elektron) il suono dell'app si spegne da solo; si riaccende se la scolleghi */
-function sndAuto(){thruAuto();if(sndManual)return;const m=!!(mOut&&isTgt(mOut.name));if(m!==!!S.appMute){S.appMute=m;applyFx();save();appSndUI();toast(m?'Suono dell’app spento: suona il '+devShort(mOut.name):'Suono dell’app acceso')}}
+function sndAuto(){thruAuto();if(sndManual)return;const m=!!mOut;if(m!==!!S.appMute){S.appMute=m;applyFx();save();appSndUI();toast(m?'Suono dell’app spento: suona il '+devShort(mOut.name):'Suono dell’app acceso')}}
 const clkDev=()=>{if(!MA)return null;const L=[...MA.inputs.values()];return L.find(i=>/digitone/i.test(i.name))||L.find(i=>/digitakt|elektron/i.test(i.name))||null};
 function clkAuto(){if(clkManual||!MA)return;const cd=clkDev(),want=cd?2:(S.clk===2?0:(S.clk||0));if(want!==(S.clk||0)){S.clk=want;clkTs=[];save();clkUI();if(cd)toast(devShort(cd.name)+' collegato: l’app segue il suo clock')}else clkUI()}
 function rtIn(b,ts,src){const cd=clkDev(),fromC=!!cd&&src.name===cd.name;
@@ -1671,8 +1674,21 @@ function sameDst(a,b){return !!a&&!!b&&a.dev===b.dev&&a.ch===b.ch&&((a.nr!=null|
 const LRN={on:false,dst:null,src:null,val:64,to:0,nt:0,heard:'',warn:0,last:{d:'',s:'',t:0},rng:{}},LBT=[1,8,11,12,13,14,15],NR={};
 const isTgt=n=>/digitone|digitakt|elektron/i.test(n||'');
 const CCN={tone:{16:'Cutoff',17:'Risonanza',24:'Inviluppo filtro',81:'Overdrive',84:'Attack',86:'Decay',87:'Sustain',88:'Release',30:'Delay',31:'Riverbero',29:'Chorus',95:'Volume traccia'},takt:{74:'Cutoff',77:'Inviluppo filtro',84:'Delay',85:'Riverbero'}};
-const devShort=n=>/digitone/i.test(n)?'Tone':/digitakt/i.test(n)?'Takt':/keystep/i.test(n)?'KeyStep':String(n||'?').slice(0,16);
-const paramName=D=>{const k=/digitone/i.test(D.dev)?'tone':/digitakt/i.test(D.dev)?'takt':null;return D.nr!=null?'NRPN '+(D.nr>>7)+':'+(D.nr&127):((k&&CCN[k][D.cc])||('CC'+D.cc))};
+/* profili dei synth: parametri da scegliere con Impara quando il synth non manda CC (FM-1) o arriva da un'interfaccia (microKORG S) */
+const FMG=[['Filtro',['on/off','tipo','cutoff','Q'],[127,2,107,10]],['Riverbero',['on/off','tipo','decay','mix'],[127,2,100,100]],['Delay',['on/off','decay','rate','mix'],[127,100,100,100]],['Distorsione',['on/off','gain','tone','livello'],[127,100,100,100]],['Chorus',['on/off','freq','depth','mix'],[127,100,100,100]],['Phaser',['on/off','freq','depth','mix'],[127,100,100,100]]];
+const fmBase=()=>S.fm1Fw==='v15'?0:70,fxCh=()=>S.fm1Fx||2;
+const pl=a=>a.map(([cc,n,max])=>({cc,n,max:max??127}));
+const SYN={
+ tone:{n:'Digitone II',s:'Tone',m:/digitone/i,cut:{cc:16},p:()=>pl([[16,'Cutoff'],[17,'Risonanza'],[24,'Inviluppo filtro'],[81,'Overdrive'],[84,'Attack'],[86,'Decay'],[87,'Sustain'],[88,'Release'],[29,'Chorus'],[30,'Delay'],[31,'Riverbero'],[95,'Volume traccia']])},
+ takt:{n:'Digitakt II',s:'Takt',m:/digitakt/i,cut:{cc:74},p:()=>pl([[74,'Cutoff'],[75,'Risonanza'],[77,'Inviluppo filtro'],[84,'Delay'],[85,'Riverbero']])},
+ fm1:{n:'M-Vave FM-1',s:'FM-1',m:/fm-?1|m-?vave/i,cut:null,p:()=>{const b=fmBase(),L=[{cc:1,n:'Mod wheel',max:127},{cc:64,n:'Sustain',max:127}];if(S.fm1Fw!=='v15')L.push({cc:7,n:'Volume',max:127},{cc:11,n:'Expression',max:127});FMG.forEach(([g,ns,mx],gi)=>ns.forEach((x,k)=>L.push({cc:b+gi*4+k,n:g+' '+x,max:mx[k],fx:1})));return L}},
+ mk:{n:'microKORG S',s:'microKORG',m:/microkorg/i,cut:{cc:74},p:()=>pl([[74,'Cutoff'],[71,'Risonanza'],[79,'Filtro EG int.'],[83,'Tipo filtro'],[85,'Key track'],[23,'F.EG attack'],[24,'F.EG decay'],[25,'F.EG sustain'],[26,'F.EG release'],[73,'Attack'],[75,'Decay'],[70,'Sustain'],[72,'Release'],[77,'Onda OSC1'],[14,'OSC1 ctrl 1'],[15,'OSC1 ctrl 2'],[18,'OSC2 semitono'],[19,'OSC2 tune'],[20,'Livello OSC1'],[21,'Livello OSC2'],[22,'Rumore'],[27,'LFO1 velocità'],[76,'LFO2 velocità'],[12,'Mod FX velocità'],[93,'Mod FX profondità'],[13,'Delay tempo'],[94,'Delay profondità'],[92,'Distorsione'],[5,'Portamento'],[7,'Volume'],[28,'Patch 1'],[29,'Patch 2'],[30,'Patch 3'],[31,'Patch 4']])},
+ gen:{n:'Generico',s:'Synth',m:null,cut:{cc:74},p:()=>pl([[74,'Cutoff'],[71,'Risonanza'],[73,'Attack'],[75,'Decay'],[72,'Release'],[1,'Modulazione'],[7,'Volume'],[10,'Pan'],[11,'Expression'],[91,'Riverbero'],[93,'Chorus']])}};
+const profOf=n=>{if(!n)return'gen';const o=(S.synProf||{})[n];if(o&&SYN[o])return o;for(const k in SYN)if(SYN[k].m&&SYN[k].m.test(n))return k;return'gen'};
+const curProf=()=>profOf(mOut&&mOut.name);
+const profCut=k=>k==='fm1'?{cc:fmBase()+2,fx:1,max:107,on:fmBase()}:SYN[k].cut;
+const devShort=n=>/digitone/i.test(n)?'Tone':/digitakt/i.test(n)?'Takt':/keystep/i.test(n)?'KeyStep':(profOf(n)!=='gen'?SYN[profOf(n)].s:String(n||'?').slice(0,16));
+const paramName=D=>{if(D.nr!=null)return'NRPN '+(D.nr>>7)+':'+(D.nr&127);const k=profOf(D.dev),L=SYN[k].p(),f=L.find(x=>x.cc===D.cc&&(k!=='fm1'||(!!x.fx)===(D.ch===fxCh())))||L.find(x=>x.cc===D.cc);return f?f.n:'CC'+D.cc};
 const dstName=D=>devShort(D.dev)+' ch'+D.ch+' · '+paramName(D);
 const srcName=s=>s.k==='cc'?devShort(s.dev)+' CC'+s.cc:s.k==='tr'?(s.i===6?'LT':'RT'):s.k==='ax'?(s.i===2?'Levetta dx ↔':'Levetta dx ↕'):({1:'B',8:'Back',11:'R3',12:'Croce ↑',13:'Croce ↓',14:'Croce ←',15:'Croce →'}[s.i]||('Tasto '+s.i));
 const outByName=n=>{if(!MA)return null;for(const o of MA.outputs.values())if(o.name===n)return o;return null};
@@ -1683,7 +1699,7 @@ function learnArm(){clearTimeout(LRN.to);LRN.to=setTimeout(()=>{if(LRN.on){LRN.o
 const jsn=o=>JSON.stringify(o);
 function learnDone(src){if(!LRN.on)return;const j=jsn(src),n=performance.now();if(j===LRN.last.s&&n-LRN.last.ts<1500){LRN.last.ts=n;return}if(n<(LRN.lock||0))return;if(LRN.src&&jsn(LRN.src)===j)return;LRN.src=src;learnTry()}
 function learnDst(D,val){LRN.heard=D.dev;LRN.warn=0;const j=jsn(D),n=performance.now();if(j===LRN.last.d&&n-LRN.last.td<1500){LRN.last.td=n;return}if(n<(LRN.lock||0))return;LRN.val=val;if(LRN.dst&&jsn(LRN.dst)===j)return;LRN.dst=D;learnTry()}
-function learnTry(){learnArm();if(LRN.dst&&LRN.src){const src=LRN.src,D=LRN.dst,n=performance.now();S.maps=S.maps.filter(M=>!sameSrc(M.src,src)&&!sameDst(M.dst,D));S.maps.push({src,dst:D,v:LRN.val??64,lo:0,hi:127,mode:'auto',cal:src.k==='cc'?(LRN.rng[jsn(src)]||null):null});LRN.last={d:jsn(D),s:jsn(src),td:n,ts:n};LRN.lock=n+1000;LRN.dst=LRN.src=null;mapEdI=S.maps.length-1;mapSel=null;save();renderMaps();toast('✓ Collegato: '+srcName(src)+' → '+dstName(D));}else learnUI()}
+function learnTry(){learnArm();if(LRN.dst&&LRN.src){const src=LRN.src,D=LRN.dst,n=performance.now();S.maps=S.maps.filter(M=>!sameSrc(M.src,src)&&!sameDst(M.dst,D));S.maps.push({src,dst:D,v:LRN.val??64,lo:0,hi:LRN.max??127,mode:'auto',cal:src.k==='cc'?(LRN.rng[jsn(src)]||null):null});LRN.last={d:jsn(D),s:jsn(src),td:n,ts:n};LRN.lock=n+1000;LRN.dst=LRN.src=null;LRN.max=null;mapEdI=S.maps.length-1;mapSel=null;save();renderMaps();toast('✓ Collegato: '+srcName(src)+' → '+dstName(D));}else learnUI()}
 function mapIn(src,ch,cc,val){
  if(isTgt(src.name)&&(cc===99||cc===98||cc===6||cc===38)){const k=src.name+ch,n=NR[k]||(NR[k]={m:0,l:0});if(cc===99){n.m=val;return true}if(cc===98){n.l=val;return true}const nr=n.m*128+n.l;if(nr===229||nr===232){if(cc===6)n.v=val;const on=cc===38?((n.v||0)>0||val>0):val>0;toneMute(ch,on,nr===232?'pattern':'globale');return true}if(cc===38)return true;
   if(LRN.on){learnDst({dev:src.name,ch,nr},val);return true}for(const M of S.maps)if(M.dst.dev===src.name&&M.dst.ch===ch&&M.dst.nr===nr){M.v=val;M._s=val;mapVizSoon()}return true}
@@ -1706,14 +1722,15 @@ function padMaps(gp){if(LRN.on){for(const i of [6,7])if(gp.buttons[i]&&gp.button
  for(const M of S.maps){const s=M.src;
   if(s.k==='tr')continue;
   else if(s.k==='ax'){const a=s.i===2?ana.rx:-ana.ry;if(Math.abs(a)>.12){{const a0=Math.min(mLo(M),mHi(M)),b0=Math.max(mLo(M),mHi(M));M.v=clamp(M.v+a*80*.016*(mHi(M)-mLo(M))/127,a0,b0)}mapSend(M);try{hudMv=performance.now()}catch(e){}save()}}}}
-function learnUI(){const b=$('lrnB'),s=$('lrnS'),sum=$('mapSum');
+function learnUI(){const b=$('lrnB'),s=$('lrnS'),sum=$('mapSum');{const mt=$('mapTgt');if(mt)mt.textContent=mOut?devShort(mOut.name):'synth'}
  if(sum)sum.textContent=(LRN.on?'● Impara attivo · ':'')+(S.maps.length?S.maps.length+(S.maps.length===1?' collegamento':' collegamenti'):'nessun collegamento');
  if(!b||!s)return;b.classList.toggle('on',LRN.on);b.textContent=LRN.on?'✓ Fine':'● Impara';
  if(!MA){s.innerHTML='<div class="slot2 wide err">MIDI non disponibile qui: apri l’app in Chrome sul Mac.</div>';return}
  const hasT=[...MA.inputs.values()].some(i=>isTgt(i.name)),noT=!hasT?'<div class="slot2 wide err">Il Tone non risulta collegato via USB.</div>':'';
- if(!LRN.on){s.innerHTML='<div class="slot2 wide">Premi <span style="color:var(--ink)">● Impara</span>, poi gira un parametro sul Tone e la manopola (o il tasto) che deve comandarlo, in qualsiasi ordine. Si collegano da soli. Ogni comando comanda un solo parametro: il collegamento nuovo sostituisce il vecchio.</div>'+noT;return}
- s.innerHTML=`<div class="slot2${LRN.dst?' ok':''}">Parametro del Tone<b>${LRN.dst?'✓ '+esc(dstName(LRN.dst)):'gira un parametro sul Tone'}</b></div><div class="slot2${LRN.src?' ok':''}">Comando<b>${LRN.src?'✓ '+esc(srcName(LRN.src)):'gira una manopola o premi un tasto'}</b></div>`+
-  (noT||(LRN.warn?'<div class="slot2 wide err">Dal Tone non arriva niente. Sul Tone: SETTINGS › MIDI CONFIG › PORT CONFIG → ENCODER DEST su INT+EXT e OUTPUT TO su USB.</div>':''))}
+ if(!LRN.on){const pk=curProf();if(pk!=='tone'&&pk!=='takt'){s.innerHTML='<div class="slot2 wide">Synth: <span style="color:var(--ink)">'+esc(SYN[pk].n)+'</span>. Premi <span style="color:var(--ink)">● Impara</span>, muovi la manopola o il tasto che vuoi usare e tocca il parametro nell’elenco che compare. Il nuovo collegamento sostituisce il vecchio.</div>';return}s.innerHTML='<div class="slot2 wide">Premi <span style="color:var(--ink)">● Impara</span>, poi gira un parametro sul Tone e la manopola (o il tasto) che deve comandarlo, in qualsiasi ordine. Si collegano da soli. Ogni comando comanda un solo parametro: il collegamento nuovo sostituisce il vecchio.</div>'+noT;return}
+ const pk=curProf(),PS=SYN[pk],el=pk==='tone'||pk==='takt',pick=mOut?`<div class="slot2 wide"><span>Parametri del ${esc(PS.n)}${pk==='fm1'?' (effetti sul canale '+fxCh()+')':''}: tocca quello da comandare</span><div class="chips" style="margin-top:6px">${PS.p().map((x,i)=>`<button class="chip${LRN.dst&&LRN.dst.cc===x.cc&&LRN.dst.dev===mOut.name?' on':''}" data-act="lrnPar" data-i="${i}">${esc(x.n)}</button>`).join('')}</div></div>`:'';
+ s.innerHTML=`<div class="slot2${LRN.dst?' ok':''}">Parametro del ${esc(mOut?devShort(mOut.name):'synth')}<b>${LRN.dst?'✓ '+esc(dstName(LRN.dst)):el?'gira un parametro sul '+esc(PS.s)+' o toccalo qui sotto':'toccalo qui sotto'}</b></div><div class="slot2${LRN.src?' ok':''}">Comando<b>${LRN.src?'✓ '+esc(srcName(LRN.src)):'gira una manopola o premi un tasto'}</b></div>`+pick+
+  (!el?'':noT||(LRN.warn?'<div class="slot2 wide err">Dal Tone non arriva niente. Sul Tone: SETTINGS › MIDI CONFIG › PORT CONFIG → ENCODER DEST su INT+EXT e OUTPUT TO su USB.</div>':''))}
 function learnToggle(){clearTimeout(LRN.to);clearTimeout(LRN.nt);LRN.warn=0;if(LRN.on){LRN.on=false;LRN.dst=LRN.src=null;renderMaps()}else{if(!MA){toast('MIDI non disponibile qui: apri l’app in Chrome');return}LRN.on=true;LRN.dst=LRN.src=null;LRN.rng={};LRN.last={d:'',s:'',td:0,ts:0};LRN.lock=0;LRN.heard='';learnArm();LRN.nt=setTimeout(()=>{if(LRN.on&&!LRN.heard){LRN.warn=1;learnUI()}},6000)}learnUI()}
 let mapEdI=-1,mapSel=null,vizT=0;
 const BANKC=['#f2f3f5','oklch(.68 .19 288)','oklch(.70 .26 345)','oklch(.77 .19 150)'],BANKN=['bianco','blu-viola','fucsia','verde'];
@@ -1759,9 +1776,9 @@ function knobSVG(x,y,r,val,col,sel,act,dat,dim){const A0=135,ang=a=>a*Math.PI/18
 /* Tone: display + griglia 4 banchi x 4 manopole come sulla KeyStep (banco attivo acceso, gli altri attenuati) */
 function toneSVG(){const sel=S.maps[mapEdI],act=S.ksAct||0;
  let s=`<svg viewBox="0 0 780 292"><rect x="1" y="1" width="778" height="290" rx="12" fill="#2a2c30" stroke="#3a3d44"/>
- <text x="18" y="22" style="font:700 10px Inter,system-ui;letter-spacing:3px" fill="#8f949c">ELEKTRON</text><text x="762" y="22" text-anchor="end" style="font:700 10px Inter,system-ui;letter-spacing:3px" fill="#c9ccd1">DIGITONE II</text>
+ <text x="18" y="22" style="font:700 10px Inter,system-ui;letter-spacing:3px" fill="#8f949c">ELEKTRON</text><text x="762" y="22" text-anchor="end" style="font:700 10px Inter,system-ui;letter-spacing:3px" fill="#c9ccd1">${esc((mOut?SYN[curProf()].n:'Digitone II').toUpperCase())}</text>
  <rect x="22" y="40" width="250" height="150" rx="4" fill="#040506" stroke="#16181b"/>`;
- const sm=sel&&/digitone|elektron|digitakt/i.test(sel.dst.dev)?sel:null;
+ const sm=sel||null;
  if(sm){const k=S.maps.indexOf(sm),v=Math.round(sm.v),c=mapCol(k),e=isKS(sm)&&S.ksBank[sm.src.cc];
   s+=`<text x="36" y="64" style="${MF};font-size:11px" fill="#7d8590">${esc(devShort(sm.dst.dev).toUpperCase())} · TRACCIA CH${sm.dst.ch}</text><text x="36" y="100" style="${MF};font-size:21px;font-weight:700" fill="#e8eaee">${esc(paramName(sm.dst).toUpperCase().slice(0,13))}</text><text x="36" y="150" style="${MF};font-size:32px;font-weight:700" fill="${c}">${v}</text><rect x="116" y="134" width="142" height="12" fill="#1a1c20"/><rect x="116" y="134" width="${(142*v/127).toFixed(1)}" height="12" fill="${c}"/><text x="36" y="178" style="${MF};font-size:9px" fill="#5d6470">${e?'KEYSTEP BANK '+(e.b+1)+' · MANOPOLA '+(e.k+1):'DA '+esc(srcName(sm.src).toUpperCase())}</text>`}
  else s+=`<text x="36" y="104" style="${MF};font-size:13px" fill="#7d8590">BANK ${act+1} · ${BANKN[act].toUpperCase()}</text><text x="36" y="126" style="${MF};font-size:11px" fill="#5d6470">TOCCA UNA MANOPOLA</text>`;
@@ -1790,7 +1807,7 @@ const PADS=[[{k:'tr',i:6},'LT'],[{k:'tr',i:7},'RT'],[{k:'ax',i:2},'Levetta dx �
 function padHTML(){return '<div class="padc">'+PADS.map(([sr,n])=>{const k=S.maps.findIndex(M=>sameSrc(M.src,sr)),M=S.maps[k];
  return `<button class="${k>=0&&k===mapEdI?'sel':''}" data-act="mapPad" data-s='${JSON.stringify(sr)}' style="${M?'border-color:'+mapCol(k):''}"><i style="${M?'background:'+mapCol(k):''}"></i>${n}<small>${M?esc(paramName(M.dst))+' · '+Math.round(M.v):'libero'}</small></button>`}).join('')+'</div>'}
 function renderDevs(){const t=$('devTone'),k=$('devKS'),p=$('devPad');if(!t)return;
- t.innerHTML='<div class="dh">Tone · parametri per banco della KeyStep (bianco 1 · blu-viola 2 · fucsia 3 · verde 4)</div>'+toneSVG();
+ t.innerHTML='<div class="dh">'+esc(mOut?devShort(mOut.name):'Tone')+' · parametri per banco della KeyStep (bianco 1 · blu-viola 2 · fucsia 3 · verde 4)</div>'+toneSVG();
  k.innerHTML='<div class="dh">KeyStep 37 · manopole del banco attivo · un posto sbagliato? toccalo e gira la manopola giusta</div>'+ksSVG();
  p.innerHTML='<div class="dh">Controller</div>'+padHTML()}
 function renderMapEd(){const el=$('mapEd2');if(!el)return;const M=S.maps[mapEdI];
@@ -1799,7 +1816,7 @@ function renderMapEd(){const el=$('mapEd2');if(!el)return;const M=S.maps[mapEdI]
  const pre=[[0,127,'0 → 127'],[64,127,'metà → 127'],[0,64,'0 → metà'],[127,0,'127 → 0'],[127,64,'127 → metà']];
  el.innerHTML=`<div class="ied" style="border-color:${c};margin:0"><div class="lab" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><i style="width:10px;height:10px;border-radius:50%;background:${c};display:inline-block"></i><span style="color:var(--ink)">${esc(srcName(M.src))} → ${esc(dstName(M.dst))}</span></div>
  <div class="row"><label>Entra</label><div class="mbar"><i id="mapInB" style="width:${((M._in??0)/127*100).toFixed(1)}%;background:#8f95a1"></i></div><output id="mapInV">${M._in??'–'}</output></div>
- <div class="row"><label>Al Tone</label><div class="mbar"><i id="mapOutB" style="width:${(M.v/127*100).toFixed(1)}%;background:${c}"></i></div><output id="mapOutV">${Math.round(M.v)}</output></div>
+ <div class="row"><label>Al synth</label><div class="mbar"><i id="mapOutB" style="width:${(M.v/127*100).toFixed(1)}%;background:${c}"></i></div><output id="mapOutV">${Math.round(M.v)}</output></div>
  <div class="lbl">Manopola al minimo → al massimo</div><div class="chips">${pre.map(([a,b,t])=>`<button class="chip${lo===a&&hi===b?' on':''}" data-act="mapRange" data-r="${a},${b}">${t}</button>`).join('')}</div>
  <div class="row"><label>Al minimo</label><input type="range" min="0" max="127" step="1" value="${lo}" data-mk="lo"><output>${lo}</output></div>
  <div class="row"><label>Al massimo</label><input type="range" min="0" max="127" step="1" value="${hi}" data-mk="hi"><output>${hi}</output></div>
@@ -1830,12 +1847,12 @@ function extStop(src){const n=performance.now();if(n-extT<150)return;extT=n;extR
 function clkUI(){document.querySelectorAll('#clkSeg button').forEach((b,i)=>b.classList.toggle('on',(S.clk||0)===i));const t=$('thruB');if(t){t.textContent='Thru: '+(S.thru?'on':'off');t.classList.toggle('on',!!S.thru)}
  const st=$('clkSt');if(st)st.textContent=S.clk===1?'l’app manda tempo e start/stop al synth MIDI':S.clk===2?(clkDev()?'segue il clock del '+devShort(clkDev().name):'nessuna macchina collegata da seguire'):'';inSum()}
 function clkSend(b,t){if(S.clk===1&&mOut&&!(clkEcho&&mOut.name===clkEcho))midiSend([b],t)}
-function mFill(){const s=$('mout');let cur=s.value;s.length=1;let want=S.midiOut||'';MA.outputs.forEach(o=>{s.add(new Option(o.name,o.id));if(!cur&&want&&o.name===want)cur=o.id});if(!cur&&!want){for(const o of MA.outputs.values())if(/digitone/i.test(o.name)){cur=o.id;S.midiOut=o.name;save();break}}s.value=cur;mOut=MA.outputs.get(s.value)||null;sndAuto();mStat()}
+function mFill(){const s=$('mout');let cur=s.value;s.length=1;let want=S.midiOut||'';MA.outputs.forEach(o=>{s.add(new Option(o.name,o.id));if(!cur&&want&&o.name===want)cur=o.id});if(!cur&&!want){for(const o of MA.outputs.values())if(/digitone/i.test(o.name)){cur=o.id;S.midiOut=o.name;save();break}}s.value=cur;mOut=MA.outputs.get(s.value)||null;sndAuto();mStat();try{profUI()}catch(e){}}
 function mStat(){const tm=toneMuted();$('mst').style.color=tm?'var(--red)':'';$('mst').textContent=(tm?'● MUTO dal Tone · ':'')+(!MA?'MIDI non disponibile in questa finestra: apri l’app in Chrome (con cavo USB OTG il synth compare qui).':MA.outputs.size?(mOut?'→ '+mOut.name+' · canale '+$('mch').value+(S.thru?' · la tastiera suona il '+devShort(mOut.name):''):'Scegli il synth in “MIDI out”.'):'Nessun dispositivo MIDI collegato.')+(()=>{try{return gpIdx!=null?' · 🎮 controller collegato':' · 🎮 controller: premi un tasto'}catch(e){return ''}})()}
 function midiInit(){sinkFill();$('sink').onchange=e=>sinkSet(e.target.value);for(let i=1;i<=16;i++)$('mch').add(new Option(i,i));$('mch').value=S.midiCh||1;$('minCh').innerHTML='<option value="0">Tutti</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');$('minCh').value=S.inCh||0;
  $('min').onchange=()=>{const v=$('min').value;S.midiIn=v==='*'||v===''?v:(MA&&MA.inputs.get(v)?MA.inputs.get(v).name:'*');save();inBind()};$('minCh').onchange=()=>{S.inCh=+$('minCh').value;save()};clkUI();
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(a=>{MA=a;mFill();inFill();learnUI();clkAuto();a.onstatechange=()=>{mFill();inFill();clkAuto();learnUI()}}).catch(()=>mStat());else mStat();
- $('mout').onchange=()=>{mOut=MA?MA.outputs.get($('mout').value)||null:null;S.midiOut=mOut?mOut.name:'';save();sndAuto();mStat()};
+ $('mout').onchange=()=>{mOut=MA?MA.outputs.get($('mout').value)||null:null;S.midiOut=mOut?mOut.name:'';save();sndAuto();mStat();profUI();learnUI()};
  $('mch').onchange=()=>{chManual=true;S.midiCh=+$('mch').value;save();mStat()};renderMaps()}
 
 /* ---------- PARAMETRI DAL VIVO (levette e grilletti) ---------- */
@@ -2085,7 +2102,7 @@ function dpad(i){if(i===12||i===13){const v=clamp(S.inOct+(i===12?1:-1),-2,2);if
 let velT=0,velAcc=0,velToastT=0,rbHeld=false,rbUsed=false,fltTT=0;
 function setFlt(v){S.flt127=clamp(v,0,127);const r=Math.round(S.flt127),n=performance.now();
  PP.cutoff.v=PP.cutoff.base=r/127;lastCC.cutoff=r;if(ctx&&pf)pf.frequency.setTargetAtTime(80*Math.pow(150,r/127),ctx.currentTime,.02);
- if(mOut&&r!==setFlt.last&&!toneMuted()){setFlt.last=r;midiSend([0xB0|mch(),/digitone/i.test(mOut.name)?16:74,r])}
+ if(mOut&&r!==setFlt.last&&!toneMuted()){setFlt.last=r;const c=profCut(curProf()),chn=c.fx?fxCh()-1:mch();if(c.on!=null&&setFlt.on!==mOut.name){setFlt.on=mOut.name;midiSend([0xB0|chn,c.on,127])}midiSend([0xB0|chn,c.cc,Math.round(r*(c.max||127)/127)])}
  if(n-fltTT>200){fltTT=n;toast('Cutoff '+r+(r<20?' · chiuso':r>115?' · aperto':''))}velUI();save()}
 function velUI(){const e=$('velV');if(e)e.innerHTML=Math.round(S.vel||100)+'<small style="color:var(--mu)"> vel</small>';const f=$('fltV');if(f)f.innerHTML=Math.round(S.flt127==null?100:S.flt127)+'<small style="color:var(--mu)"> cut</small>'}
 function trigModeUI(){const a=$('velBox'),b=$('fltBox');if(a)a.classList.toggle('trg',S.trigMode!=='flt');if(b)b.classList.toggle('trg',S.trigMode==='flt')}
@@ -2294,7 +2311,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing
 buildWheel();renderOct();buildKeys();buildChroma();renderKeySel();wrUI();
 setBpm(S.bpm);renderScale();renderSoundSel();renderStrips();renderRollBar();renderChain();renderChains();renderIdeas();skUI();setMode(S.mode);$('iFind').oninput=renderIdeaList;$('ideaImp').onchange=e=>{const f=e.target.files[0];if(f)ideasImport(f);e.target.value=''};$('iName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ideaSave()}};syncToggles();$('chainsImp').onchange=e=>{const f=e.target.files[0];if(f)chainsImport(f);e.target.value=''};$('cName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();chainSave()}};Object.assign(ACT,{rSelM:()=>{rSelMode=!rSelMode;renderRollBar();toast(rSelMode?'Trascina sul piano roll per selezionare le note':'Trascina per spostarti')},rDel:()=>rollDelSel()});
 if(S.vel==null)S.vel=100;if(!S.trigMode)S.trigMode='vel';velUI();trigModeUI();$('fltDn').onclick=()=>setFlt(Math.round(S.flt127==null?100:S.flt127)-5);$('fltUp').onclick=()=>setFlt(Math.round(S.flt127==null?100:S.flt127)+5);$('velDn').onclick=()=>setVel(Math.round(S.vel)-5);$('velUp').onclick=()=>setVel(Math.round(S.vel)+5);
-renderTypes(null);midiInit();padInit();
+function profUI(){const sel=$('mprof');if(!sel)return;const auto=profOf(null),n=mOut&&mOut.name,ov=n&&(S.synProf||{})[n];let det='gen';if(n)for(const k in SYN)if(SYN[k].m&&SYN[k].m.test(n)){det=k;break}
+ sel.innerHTML=`<option value="">automatico (${SYN[det].n})</option>`+Object.keys(SYN).map(k=>`<option value="${k}"${ov===k?' selected':''}>${SYN[k].n}</option>`).join('');sel.disabled=!n;
+ const f=curProf()==='fm1';$('fm1Opt').hidden=!f;if(f){$('fm1Fx').innerHTML=Array.from({length:16},(_,i)=>`<option value="${i+1}"${fxCh()===i+1?' selected':''}>${i+1}</option>`).join('');$('fm1Fw').value=S.fm1Fw==='v15'?'v15':'v16'}}
+$('mprof').onchange=e=>{const n=mOut&&mOut.name;if(!n)return;S.synProf=S.synProf||{};if(e.target.value)S.synProf[n]=e.target.value;else delete S.synProf[n];setFlt.on=null;save();profUI();learnUI();renderMaps();toast('Synth: '+SYN[curProf()].n)};
+$('fm1Fx').onchange=e=>{S.fm1Fx=+e.target.value;setFlt.on=null;save();learnUI()};$('fm1Fw').onchange=e=>{S.fm1Fw=e.target.value;setFlt.on=null;save();learnUI();toast(S.fm1Fw==='v15'?'FM-1: effetti su CC 0–23':'FM-1: effetti su CC 70–93')};
+Object.assign(ACT,{lrnPar:i=>{if(!mOut||!LRN.on){toast('Premi prima ● Impara');return}const x=SYN[curProf()].p()[i];if(!x)return;LRN.max=x.max;learnDst({dev:mOut.name,ch:x.fx?fxCh():mch()+1,cc:x.cc},Math.round(x.max/2));learnUI()}});
+renderTypes(null);midiInit();padInit();setTimeout(profUI,600);
 {const h=S.hist[0];last=h?ch(h.r,h.t,h.ring):diat(1);show(last,voiced(last,false),false);renderSug()}
 document.querySelectorAll('main>section.sec').forEach(c=>{const h=c.querySelector(':scope>h2');if(!h)return;
  const key=c.id;h.setAttribute('role','button');h.tabIndex=0;
