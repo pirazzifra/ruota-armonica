@@ -458,7 +458,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce, LT, RT, B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡) e tasto Xbox</b><span>start / stop della catena. Sul Mac usa Start: il tasto Xbox lo intercetta macOS e apre l’app Giochi</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce, LT, RT, B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -493,9 +493,9 @@ const BLACK=[1,3,6,8,10];
 /* colori: 7 famiglie, una per nota (Do Re Mi Fa Sol La Si); diesis e bemolle stanno nella famiglia della loro lettera, un filo più scuri */
 const LH=[25,62,98,145,195,255,305],LET=[0,0,1,2,2,3,3,4,5,5,6,6];
 const accN=pc=>/[♯♭]/.test(IT[((pc%12)+12)%12]);
-const hue=pc=>{pc=((pc%12)+12)%12;const n=IT[pc];return(LH[LET[pc]]+(n.includes('♯')?8:n.includes('♭')?-8:0)+360)%360};
-const HC=(pc,s=78,l=60)=>`oklch(${Math.min(.95,(l-(accN(pc)?5:0))/100*1.12).toFixed(3)} ${(s/100*.17).toFixed(3)} ${hue(pc)})`;
-const NC=pc=>`oklch(.78 .16 ${hue(pc)})`;
+const hue=pc=>{pc=((pc%12)+12)%12;const n=IT[pc];return LH[LET[pc]]};
+const HC=(pc,s=78,l=60)=>`oklch(${Math.min(.95,l/100*1.12).toFixed(3)} ${(s/100*(accN(pc)?.11:.19)).toFixed(3)} ${hue(pc)})`;
+const NC=pc=>`oklch(.78 ${accN(pc)?.10:.18} ${hue(pc)})`;
 const RED='oklch(.62 .16 25)';
 const TYPES={
  maj:{s:'',it:'maggiore',iv:[0,4,7],mood:'Stabile e luminoso: suona come “casa”.'},
@@ -733,7 +733,9 @@ const KSC={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
 const keyPcs=()=>KSC[S.key.m].map(i=>(i+S.key.r)%12);
 const chPcs=c=>[...new Set(TYPES[c.t].iv.map(i=>(c.r+i)%12))];
 const inKey=c=>{const k=keyPcs();return chPcs(c).every(p=>k.includes(p))};
-function tileCol(c,sel){const h=hue(c.r),d=accN(c.r)?.06:0;if(sel)return[`oklch(${(.89-d/2).toFixed(3)} .11 ${h})`,'#0e1013'];return inKey(c)?[`oklch(${(.80-d).toFixed(3)} .13 ${h})`,'#0e1013']:[`oklch(${(.68-d).toFixed(3)} .115 ${h})`,'#0e1013']}
+function tileCol(c,sel){const h=hue(c.r),iv=TYPES[c.t].iv,q=iv.includes(3)&&iv.includes(6)?'dim':iv.includes(3)?'min':'maj';
+ let L={maj:.80,min:.75,dim:.64}[q],C={maj:.21,min:.12,dim:.06}[q];if(accN(c.r)){C*=.6;L-=.02}
+ if(sel)L=Math.min(.9,L+.04);else if(!inKey(c))L-=.13;return[`oklch(${L.toFixed(3)} ${C.toFixed(3)} ${h})`,L<.6?'#f2f3f6':'#0e1013']}
 const tileSt=(c,sel)=>{const[b,f]=tileCol(c,sel),h=hue(c.r);return `background:${b};color:${f};--c:${b}`+(sel?';box-shadow:0 0 0 2px var(--selc),0 0 7px 0 var(--selg)':'')};
 const ROM=['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
 const DEGN=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
@@ -1954,7 +1956,7 @@ function poll(){try{
   if(i===9&&!learn){if(p&&!prevB[i])try{guideToggle()}catch(e){console.error(e)}prevB[i]=p;continue}
   if(p&&!prevB[i]){if(learn)showRow('b'+i);else{try{doDown(m.btn[i],i)}catch(e){console.error(e)}try{gp.vibrationActuator&&i<4&&gp.vibrationActuator.playEffect('dual-rumble',{duration:25,strongMagnitude:.25,weakMagnitude:.25}).catch(()=>{})}catch(e){}}}
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
- {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
+ {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn&&!/Mac/.test(navigator.platform||navigator.userAgent)){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
  PF.speed=speedHold;padMaps(gp);try{chainNavStick()}catch(e){console.error(e)}
  [['L',ana.lx,ana.ly],['R',ana.rx,ana.ry]].forEach(([s,x,y])=>{const c=m[s];
   if(c.mode==='wheel')wheelStick(x,y);
