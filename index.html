@@ -488,10 +488,10 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 </section>
 
 <section class="sec" id="sPad">
-  <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
+  <h2>Controller <small>Xbox o PS via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>inverte arpeggio ↔ note insieme per tutta la catena finché non lo ripremi; gli accordi restano salvati com’erano</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>B, Back</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>inverte arpeggio ↔ note insieme per tutta la catena finché non lo ripremi; gli accordi restano salvati com’erano</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>R3 (premi dx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta destra a un parametro con “🎛 Mappa e Impara”, levetta e R3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>B, Back</b><span>(sul controller PS anche il touchpad premuto) liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>start / stop della catena (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -1673,7 +1673,7 @@ if(!Array.isArray(S.maps))S.maps=[];
 function sameSrc(a,b){return !!a&&!!b&&a.k===b.k&&(a.k==='cc'?a.dev===b.dev&&a.cc===b.cc:a.i===b.i)}
 function sameDst(a,b){return !!a&&!!b&&a.dev===b.dev&&a.ch===b.ch&&((a.nr!=null||b.nr!=null)?a.nr===b.nr:a.cc===b.cc)}
 {const out=[];for(let i=S.maps.length-1;i>=0;i--){const M=S.maps[i];if(!M||!M.src||!M.dst)continue;if(out.some(X=>sameSrc(X.src,M.src)||sameDst(X.dst,M.dst)))continue;out.unshift(M)}S.maps=out}
-const LRN={on:false,dst:null,src:null,val:64,to:0,nt:0,heard:'',warn:0,last:{d:'',s:'',t:0},rng:{}},LBT=[1,8,11,12,13,14,15],NR={};
+const LRN={on:false,dst:null,src:null,val:64,to:0,nt:0,heard:'',warn:0,last:{d:'',s:'',t:0},rng:{}},LBT=[1,8,11,12,13,14,15,17],NR={};
 const isTgt=n=>/digitone|digitakt|elektron/i.test(n||'');
 const CCN={tone:{16:'Cutoff',17:'Risonanza',24:'Inviluppo filtro',81:'Overdrive',84:'Attack',86:'Decay',87:'Sustain',88:'Release',30:'Delay',31:'Riverbero',29:'Chorus',95:'Volume traccia'},takt:{74:'Cutoff',77:'Inviluppo filtro',84:'Delay',85:'Riverbero'}};
 /* profili dei synth: parametri da scegliere con Impara quando il synth non manda CC (FM-1) o arriva da un'interfaccia (microKORG S) */
@@ -1692,7 +1692,7 @@ const profCut=k=>k==='fm1'?{cc:fmBase()+2,fx:1,max:107,on:fmBase()}:SYN[k].cut;
 const devShort=n=>/digitone/i.test(n)?'Tone':/digitakt/i.test(n)?'Takt':/keystep/i.test(n)?'KeyStep':(profOf(n)!=='gen'?SYN[profOf(n)].s:String(n||'?').slice(0,16));
 const paramName=D=>{if(D.nr!=null)return'NRPN '+(D.nr>>7)+':'+(D.nr&127);const k=profOf(D.dev),L=SYN[k].p(),f=L.find(x=>x.cc===D.cc&&(k!=='fm1'||(!!x.fx)===(D.ch===fxCh())))||L.find(x=>x.cc===D.cc);return f?f.n:'CC'+D.cc};
 const dstName=D=>devShort(D.dev)+' ch'+D.ch+' · '+paramName(D);
-const srcName=s=>s.k==='cc'?devShort(s.dev)+' CC'+s.cc:s.k==='tr'?(s.i===6?'LT':'RT'):s.k==='ax'?(s.i===2?'Levetta dx ↔':'Levetta dx ↕'):({1:'B',8:'Back',11:'R3',12:'Croce ↑',13:'Croce ↓',14:'Croce ←',15:'Croce →'}[s.i]||('Tasto '+s.i));
+const srcName=s=>s.k==='cc'?devShort(s.dev)+' CC'+s.cc:s.k==='tr'?(s.i===6?PL('LT'):PL('RT')):s.k==='ax'?(s.i===2?'Levetta dx ↔':'Levetta dx ↕'):({1:PL('B'),8:PL('Back'),11:'R3',12:'Croce ↑',13:'Croce ↓',14:'Croce ←',15:'Croce →',17:'Touchpad'}[s.i]||('Tasto '+s.i));
 const outByName=n=>{if(!MA)return null;for(const o of MA.outputs.values())if(o.name===n)return o;return null};
 function mapSend(M){const o=outByName(M.dst.dev)||mOut;if(!o)return;const v=clamp(Math.round(M.v),0,127);mapLive(M);mapVizSoon();if(M._s===v)return;M._s=v;const D=M.dst,c=0xB0|(D.ch-1);try{if(D.nr!=null)o.send([c,99,D.nr>>7,c,98,D.nr&127,c,6,v,c,38,0]);else o.send([c,D.cc,v])}catch(e){}outLog(D.nr!=null?[c,99,D.nr>>7,v]:[c,D.cc,v],o.name,M)}
 const axMap=i=>S.maps.find(M=>M.src.k==='ax'&&M.src.i===i);
@@ -2022,10 +2022,17 @@ function wheelStick(x,y){if(S.stick!=='point')return wheelStep(x,y);const mag=Ma
 let tapTs=[];function tapTempo(){const t=performance.now();tapTs=tapTs.filter(x=>t-x<2500);tapTs.push(t);if(tapTs.length>=2){const d=(tapTs[tapTs.length-1]-tapTs[0])/(tapTs.length-1);setBpm(Math.round(60000/d))}}
 
 /* ---------- CONTROLLER: lettura e interfaccia ---------- */
-let gpIdx=null,prevB=[],learn=false,lastPR=0,pollT=null;
+let gpIdx=null,prevB=[],learn=false,lastPR=0,pollT=null,padKind='xbox';
+/* Controller PS (DualSense): stessi indici della mappa standard, cambiano solo i nomi dei tasti */
+const isPS=id=>/dualsense|dualshock|054c|playstation|ps5|ps4/i.test(id||'');
+const PSN={A:'✕',B:'○',X:'□',Y:'△',LB:'L1',RB:'R1',LT:'L2',RT:'R2',Back:'Create',Start:'Options'};
+const PL=k=>padKind==='ps'?(PSN[k]||k):k;
+function padLabels(){document.querySelectorAll('#sPad .map b, #sPad .map span').forEach(e=>{if(e.dataset.x==null)e.dataset.x=e.textContent;let t=e.dataset.x;if(padKind==='ps'){t=t.replace(/\bLT\b/g,'L2').replace(/\bRT\b/g,'R2').replace(/\bLB\b/g,'L1').replace(/\bRB\b/g,'R1').replace(/Start \(≡\)/g,'Options').replace(/tasto Xbox/gi,'tasto PS').replace(/\bBack\b/g,'Create');if(e.tagName==='B')t=t.replace(/^A$/,'✕').replace(/^X$/,'□').replace(/^Y$/,'△').replace(/^B, /,'○, ');else t=t.replace(/ con A\b/,' con ✕')}e.textContent=t});
+ const h=document.querySelector('#sPad h2 small');if(h)h.textContent=padKind==='ps'?'controller PS (DualSense) via Bluetooth o USB, anche come controller MIDI':'Xbox o PS via Bluetooth, anche come controller MIDI'}
+function padHello(g){padKind=isPS(g.id)?'ps':'xbox';padLabels();return padKind==='ps'?'🎮 Controller PS collegato':'🎮 Controller Xbox collegato'}
 function poll(){try{
  const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=gpIdx!=null?gps[gpIdx]:null;
- if(!gp)for(const g of gps)if(g&&g.connected){gp=g;gpIdx=g.index;toast('🎮 Controller collegato');setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+g.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();break}
+ if(!gp)for(const g of gps)if(g&&g.connected){gp=g;gpIdx=g.index;toast(padHello(g));setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+g.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();break}
  hot.clear();if(!gp)return;
  const dz=v=>Math.abs(v)<.1?0:(v-Math.sign(v)*.1)/.9,ax=gp.axes||[];
  ana={lx:dz(ax[0]||0),ly:dz(ax[1]||0),rx:dz(ax[2]||0),ry:dz(ax[3]||0),lt:gp.buttons[6]?gp.buttons[6].value:0,rt:gp.buttons[7]?gp.buttons[7].value:0};
@@ -2039,6 +2046,7 @@ function poll(){try{
   if(p&&!prevB[i]){if(learn)showRow('b'+i);else{try{doDown(m.btn[i],i)}catch(e){console.error(e)}try{gp.vibrationActuator&&i<4&&gp.vibrationActuator.playEffect('dual-rumble',{duration:25,strongMagnitude:.25,weakMagnitude:.25}).catch(()=>{})}catch(e){}}}
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
  {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn&&!/Mac/.test(navigator.platform||navigator.userAgent)){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
+ {const b=gp.buttons[17],p=!!(b&&(b.pressed||b.value>.5));if(p&&!prevB[17])padLearnBtn(17);prevB[17]=p}
  PF.speed=speedHold;padMaps(gp);try{chainNavStick()}catch(e){console.error(e)}
  [['L',ana.lx,ana.ly],['R',ana.rx,ana.ry]].forEach(([s,x,y])=>{const c=m[s];
   if(c.mode==='wheel')wheelStick(x,y);
@@ -2049,7 +2057,7 @@ function poll(){try{
  if(learn){if(Math.hypot(ana.lx,ana.ly)>.6)showRow('L');if(Math.hypot(ana.rx,ana.ry)>.6)showRow('R');if(ana.lt>.6)showRow('lt');if(ana.rt>.6)showRow('rt')}
 
 }catch(e){console.error(e)}}
-window.addEventListener('gamepadconnected',e=>{const nw=gpIdx==null;gpIdx=e.gamepad.index;if(nw)toast('🎮 Controller collegato');setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+e.gamepad.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();initAudio()});
+window.addEventListener('gamepadconnected',e=>{const nw=gpIdx==null;gpIdx=e.gamepad.index;const hi=padHello(e.gamepad);if(nw)toast(hi);setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);setTimeout(guardStart,0);$('padState').innerHTML='Controller: <b>'+e.gamepad.id.replace(/\(.*?\)/g,'').trim()+'</b>';ppReset();initAudio()});
 window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===gpIdx){gpIdx=null;toast('🎮 Controller scollegato');setTimeout(mStat,0);setTimeout(()=>hudDraw(0,0,true),0);guardStop();$('padState').innerHTML='Controller <b>scollegato</b>';ppReset();Object.assign(PF,{speed:1,dens:1,jump:0,vel:1,ratch:1,gate:null});BEND=1;if(pf){pf.frequency.value=20000;pf.Q.value=.7;pdrv.curve=null;applyFx()}stopLive();midiPanic()}});
 function setCfg(k){stopLive();padHeld=[];holdN=0;speedHold=1;if(k!==CUSTI)learn=false;S.pad.cfg=k;ppReset();applyPerf();save();renderCfg()}
 function renderCfg(){return;const card=(t,k)=>`<div class="cfg${k===S.pad.cfg?' act':''}" data-act="cfg" data-i="${k}"><b>${k+1} · ${t.name}</b>${t.sub}</div>`;
