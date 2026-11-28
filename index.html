@@ -831,7 +831,7 @@ function paintWheel(){if(!segEl.length)return;$('ctrN').textContent=IT[S.key.r]+
   p.setAttribute('fill',b);p.setAttribute('stroke','#0e1013');p.style.stroke=sel?'var(--selc)':'';p.setAttribute('stroke-width',sel?2.4:2.5);g.querySelectorAll('text').forEach(t=>t.setAttribute('fill',f));
   const vk=(sg.ring==='d'?'d':sg.ring)+sg.root;
   g.style.filter=press?`drop-shadow(0 0 5px ${b})`:sel?'drop-shadow(0 0 4px var(--selg))':voxSet.has(vk)?`drop-shadow(0 0 4px ${b})`:'';
-  const pm=playC&&!chain.on&&playC.r===sg.root&&playC.ring===sg.ring;g.classList.toggle('sounding',!!(pm&&sndNow()));g.classList.toggle('wasp',!!(pm&&!sndNow()));
+  const cc=chain.on&&S.chain[chain.i],pc=cc?{r:cc.r,ring:ringOf(cc)}:playC,pm=pc&&pc.r===sg.root&&pc.ring===sg.ring,on=chain.on||sndNow();g.classList.toggle('sounding',!!(pm&&on));g.classList.toggle('wasp',!!(pm&&!on));
   if(sel)selG=g});
  if(selG)selG.parentNode.insertBefore(selG,$('ctr'));const sdG=document.querySelector('#wheel g.sounding,#wheel g.wasp');if(sdG)sdG.parentNode.insertBefore(sdG,$('ctr'))}
 
@@ -1125,7 +1125,7 @@ function chainTick(k,t){
  const per=PPQ*S.chainBeats;if(chain.k0==null)chain.k0=k;const rel=k-chain.k0;if(rel%per!==0)return;
  const i=Math.floor(rel/per)%S.chain.length,c=S.chain[i];chain.i=i;chainApply(c);const ns=c.ns;
  if(S.arp.on){latch=ns;RT.sig=''}else{latch=null;strumPlay(ns,t,per*tickD()*.95,.95)}
- schedUI(t,()=>{last=c;show(c,ns,true);uiHarm=ns;dirty=true;renderChain();syncToggles();renderOct()})}
+ schedUI(t,()=>{show(c,ns,true);paintWheel();uiHarm=ns;dirty=true;renderChain();syncToggles();renderOct()})}
 /* impostazioni di ogni accordo della catena: arpeggio (on/off, figura), modalità accordo, rivolto, ottava, numero di note.
    Mentre la catena suona, ogni modifica viene salvata subito nell'accordo che sta suonando. */
 let chainApplying=false;
