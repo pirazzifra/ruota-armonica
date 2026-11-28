@@ -822,7 +822,7 @@ function wheelView(d){const i=VIEWS.findIndex(v=>v.id===S.wview);S.wview=VIEWS[(
 let voxSet=new Set();
 const segSel=sg=>last&&last.r===sg.root&&ringOf(last)===sg.ring;
 const sndNow=()=>!!(held.length||latch||pulse||xHeld||pressing>0);
-setInterval(()=>{const v=sndNow()+'|'+(playC?playC.r+playC.ring:'');if(v!==sndWas){sndWas=v;try{paintWheel()}catch(e){}}},120);
+setInterval(()=>{const v=sndNow()+'|'+(playC?playC.r+playC.ring:'')+'|'+chain.on+chain.i+'|'+S.chain.length;if(v!==sndWas){sndWas=v;try{paintWheel()}catch(e){}}},120);
 function paintWheel(){if(!segEl.length)return;$('ctrN').textContent=IT[S.key.r]+(S.key.m==='min'?'m':'');
  if(S.wview==='diat'&&segEl.length&&WSEG[0]&&WSEG[0].root!==diat(1).r)return buildWheel();
  let selG=null;
@@ -833,7 +833,18 @@ function paintWheel(){if(!segEl.length)return;$('ctrN').textContent=IT[S.key.r]+
   g.style.filter=press?`drop-shadow(0 0 5px ${b})`:sel?'drop-shadow(0 0 4px var(--selg))':voxSet.has(vk)?`drop-shadow(0 0 4px ${b})`:'';
   const cc=chain.on&&S.chain[chain.i],pc=cc?{r:cc.r,ring:ringOf(cc)}:playC,pm=pc&&pc.r===sg.root&&pc.ring===sg.ring,on=chain.on||sndNow();g.classList.toggle('sounding',!!(pm&&on));g.classList.toggle('wasp',!!(pm&&!on));
   if(sel)selG=g});
- if(selG)selG.parentNode.insertBefore(selG,$('ctr'));const sdG=document.querySelector('#wheel g.sounding,#wheel g.wasp');if(sdG)sdG.parentNode.insertBefore(sdG,$('ctr'))}
+ if(selG)selG.parentNode.insertBefore(selG,$('ctr'));const sdG=document.querySelector('#wheel g.sounding,#wheel g.wasp');if(sdG)sdG.parentNode.insertBefore(sdG,$('ctr'));chainOverlay()}
+function chainOverlay(){const old=$('chOv');if(old)old.remove();
+ if(!(chain.on&&S.chain.length&&!S.single)){segEl.forEach(g=>{if(g)g.style.opacity=''});return}
+ const L=S.chain.length,cur=chain.i,nx=(cur+1)%L,map={};
+ S.chain.forEach((c,i)=>{const k=WSEG.findIndex(sg=>sg.root===c.r&&sg.ring===ringOf(c));if(k>=0)(map[k]=map[k]||[]).push(i)});
+ WSEG.forEach((sg,k)=>{const g=segEl[k];if(g)g.style.opacity=(map[k]||segSel(sg))?'':'.32'});
+ let h='';for(const k in map){const sg=WSEG[k],ids=map[k],here=ids.includes(cur),isNx=ids.includes(nx)&&!here&&L>1;
+  if(isNx)h+=`<path d="${arc(sg.r1+2.5,sg.r2-2.5,sg.a0+1.4,sg.a1-1.4)}" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+  const a=(sg.a0+(sg.a1-sg.a0)*.86)*Math.PI/180,rr=sg.r2-9,x=Math.cos(a)*rr,y=Math.sin(a)*rr,t=ids.map(i=>i+1).join('·'),w=Math.max(17,t.length*7+9);
+  h+=`<rect x="${(x-w/2).toFixed(1)}" y="${(y-8.5).toFixed(1)}" width="${w}" height="17" rx="8.5" fill="${here?'#fff':'#0e1013'}" stroke="#fff" stroke-width="${isNx?1.8:1}"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" font-size="11" font-weight="800" text-anchor="middle" fill="${here?'#0e1013':'#fff'}">${t}</text>`}
+ const lab=`<text x="0" y="-62" font-size="0"></text>`;
+ const gg=document.createElementNS('http://www.w3.org/2000/svg','g');gg.id='chOv';gg.setAttribute('pointer-events','none');gg.innerHTML=h;$('wheel').insertBefore(gg,$('ctr'))}
 
 function renderOct(){const el=$('octSeg');if(!el)return;el.innerHTML=[-2,-1,0,1,2].map(v=>`<button class="${S.inOct===v?'on':''}" data-act="octSet" data-i="${v+2}" aria-label="Ottava ${v}">${v>0?'+'+v:v}</button>`).join('');
  const c=last||ch(S.key.r,'maj'),ns=voiced(c,false);$('octR').textContent=nn(Math.min(...ns))+' – '+nn(Math.max(...ns))}
