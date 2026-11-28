@@ -158,7 +158,15 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #hud .hv.mv span:last-child{color:var(--red)}
 #midiMore{max-width:560px;margin:8px auto 0;border:1px solid #2a2e36;border-radius:12px;padding:6px 12px}
 #midiMore summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:36px}
-#midiMore summary::-webkit-details-marker{display:none}#midiMore summary::after{content:"▾";color:var(--mu)}#midiMore[open] summary::after{content:"▴"}
+#midiMore summary::-webkit-details-marker{display:none}
+#inlBox{margin-top:8px;border-radius:12px;background:var(--btn);padding:0 12px}
+#inlBox summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:40px}
+#inlBox summary::-webkit-details-marker{display:none}
+#inlBox summary::after{content:"▾";color:var(--mu)}
+#inlBox[open] summary::after{content:"▴"}
+#inlBox[open]{padding-bottom:10px}
+#inlBox .inl{margin-top:0}
+#midiMore summary::after{content:"▾";color:var(--mu)}#midiMore[open] summary::after{content:"▴"}
 #midiMore .mrow select{max-width:46%}
 #mmon{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mu);background:#121418;border-radius:8px;padding:6px 8px;min-height:58px;line-height:1.45;white-space:pre}
 #thruB.on{color:var(--ink);border-color:var(--ink)}
@@ -358,13 +366,18 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <div id="cDesc">Tocca la ruota</div>
   <div id="cDeg"></div>
   <div id="cMood"></div>
+  <div id="chainBox">
+  <div class="lbl" style="margin-top:14px">Catena <small id="chainT"></small></div>
+  <div class="chips" style="margin-bottom:10px"><button class="pri" data-act="chainPlay" id="chainPlayB">▶ Catena</button><span class="lab" style="margin:0 4px 0 8px;align-self:center">Battiti</span><span class="seg" id="beatsSeg"></span><button data-act="chainWrite">Riscrivi nel piano roll</button><button data-act="chainClr">Svuota</button></div>
+  <div class="slots" id="slots"></div>
+  </div>
   <div class="ncount"><button class="fill" data-act="nMinus" aria-label="Meno note">−</button><b id="nCount">3 note</b><button class="fill" data-act="nPlus" aria-label="Più note">+</button></div>
   <div id="cNotes"></div>
   <div class="lbl">Tipo</div>
   <div id="types"></div>
   <div class="lbl">Ascolto</div>
   <div class="chips"><button id="lsIns" data-act="lsIns">Insieme</button><button id="lsArp" data-act="lsArp">Arpeggio</button><span style="width:8px"></span><button data-act="inv">Rivolto</button><button data-act="octDn">8ª −</button><button data-act="octUp">8ª +</button></div>
-  <div class="inl" id="inl"></div>
+  <details id="inlBox"><summary><span id="inlSum">Impostazioni</span></summary><div class="inl" id="inl"></div></details>
   <div class="acts"><button class="pri" data-act="playCur">▶ Suona</button><button data-act="save">Salva</button><button data-act="toChain">+ Catena</button></div>
   <div class="lbl" style="margin-top:20px;display:flex;justify-content:space-between;align-items:center"><span>Sketch · rec veloce</span><small id="skInfo" style="color:var(--mu)"></small></div>
   <div class="chips"><button id="skRecB" data-act="skRec" class="fill" title="Registra le note che suoni (tasto R)"><svg width="14" height="12" viewBox="0 0 16 12" style="margin-right:6px;vertical-align:-1px"><rect x=".8" y=".8" width="14.4" height="10.4" rx="1.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M4.5 1v6M8 1v6M11.5 1v6" stroke="currentColor" stroke-width="1.6"/></svg><span>Rec note</span></button><button id="skVoxB" data-act="skVox" class="fill" title="Canta: la voce diventa note"><svg width="12" height="14" viewBox="0 0 12 16" style="margin-right:6px;vertical-align:-2px"><rect x="3" y="1" width="6" height="9" rx="3" fill="currentColor"/><path d="M1 7.5a5 5 0 0 0 10 0M6 12.5V15" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Rec voce</span></button><button data-act="skGrab" title="Recupera quello che hai appena suonato">↺ Ultima frase</button><button data-act="skPlay" id="skPlayB" aria-label="Play sketch">▶</button><button data-act="skLoop" id="skLoopB">Loop</button><button data-act="skQ">Quantizza</button><button data-act="skToRoll">→ Piano roll</button></div>
@@ -373,9 +386,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 </section>
 
 <section class="sec" id="sChain">
-  <h2>Catena <small id="chainT"></small></h2>
-  <div class="chips" style="margin-bottom:10px"><button class="pri" data-act="chainPlay" id="chainPlayB">▶ Catena</button><span class="lab" style="margin:0 4px 0 8px;align-self:center">Battiti</span><span class="seg" id="beatsSeg"></span><button data-act="chainWrite">Riscrivi nel piano roll</button><button data-act="chainClr">Svuota</button></div>
-  <div class="slots" id="slots"></div>
+  <h2>Catene salvate e suggerimenti</h2>
   <div class="csave"><input id="cName" maxlength="40" placeholder="Nome della catena" aria-label="Nome della catena"><button class="fill" data-act="chainSave">Salva catena</button></div>
   <div class="lbl" style="display:flex;justify-content:space-between;align-items:center"><span>Catene salvate <small id="chainsN"></small></span><span class="chips"><button data-act="chainsExp">Esporta</button><span class="btn fbtn" style="min-height:36px">Importa<input type="file" id="chainsImp" accept=".json,application/json" aria-label="Importa catene"></span></span></div>
   <div id="chainsL"></div>
@@ -444,7 +455,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx, croce, LT, RT, B, Back, R3</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start</b><span>stop</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx, croce, LT, RT, B, Back, R3</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Tasto Xbox (centrale)</b><span>start / stop della catena</span><b>Start</b><span>stop</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -595,6 +606,8 @@ if(!S.noDemo){const dn=JSON.stringify(PROG.flatMap(([r,t],b)=>TYPES[t].iv.map(i=
  if(JSON.stringify(S.notes)===dn)S.notes=[];if(JSON.stringify(S.lib)===dl)S.lib=[];S.noDemo=1}
 if(!S.pv2){S.preset=DEFP;S.env=PRESETS[DEFP].e.slice();S.pv2=1}
 let saveT;const save=()=>{try{chainCapture()}catch(e){}clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('ruota-armonica-v3',JSON.stringify(S))}catch(e){}},300)};
+const saveNow=()=>{if(!saveT)return;clearTimeout(saveT);saveT=null;try{localStorage.setItem('ruota-armonica-v3',JSON.stringify(S))}catch(e){}};
+window.addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1900)};
 const notesOf=c=>TYPES[c.t].iv.map(i=>48+c.r+i);
 const nameOf=c=>IT[c.r]+TYPES[c.t].s;
@@ -782,12 +795,12 @@ function buildWheel(){
  w.innerHTML=h;
  w.querySelectorAll('g[data-k]').forEach(g=>{const sg=WSEG[+g.dataset.k];segEl[+g.dataset.k]=g;
   let st=null;
-  const begin=()=>{if(!st||st.on)return;st.on=true;clearTimeout(st.t);g.classList.add('press');paintWheel();chordDown(segChord(sg));lpStart(st.e,()=>last,g)};
+  const begin=q=>{if(!st||st.on)return;st.on=true;clearTimeout(st.t);g.classList.add('press');paintWheel();chordDown(segChord(sg));if(!q)lpStart(st.e,()=>last,g)};
   g.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault();st={y:e.clientY,x0:e.clientX,e,on:false};if(e.pointerType==='mouse'){begin();return}st.t=setTimeout(begin,70)});
   g.addEventListener('pointermove',e=>{if(st&&!st.on&&Math.hypot(e.clientX-st.x0,e.clientY-st.y)>6){clearTimeout(st.t);st=null}});
   const end=ev=>{if(!st)return;const s0=st;st=null;clearTimeout(s0.t);
-   if(!s0.on){if(ev.type==='pointerup'){st=s0;begin();st=null;g.classList.remove('press');paintWheel();chordUp()}return}
-   g.classList.remove('press');paintWheel();chordUp()};
+   if(!s0.on){if(ev.type==='pointerup'){st=s0;begin(true);st=null;lpCancel();g.classList.remove('press');paintWheel();chordUp()}return}
+   lpCancel();g.classList.remove('press');paintWheel();chordUp()};
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>g.addEventListener(ev,end))});
  $('ctr').addEventListener('pointerdown',()=>{stopLive();toast('Fermato')});
  if(!w._cm){w._cm=1;w.addEventListener('contextmenu',e=>e.preventDefault())}
@@ -971,6 +984,7 @@ const rng=(l,p,mn,mx,st,f)=>`<div class="row"><label>${l}</label><input type="ra
 const chipRow=(l,p,items)=>`<div class="lbl">${l}</div><div class="chips">${items.map(([v,t])=>`<button class="chip${getPath(p)===v?' on':''}" data-set="${p}" data-v='${JSON.stringify(v)}'>${t}</button>`).join('')}</div>`;
 let irT;
 function hook(p){
+ if(p.startsWith('arp.')||p.startsWith('vc.'))inlSumUI();
  if(p==='vol'||p==='sd'||p==='sr'||p==='fx.fb'||p==='fx.dt')applyFx();
  if(p==='fx.rs'){clearTimeout(irT);irT=setTimeout(buildIR,200)}
  if(p.startsWith('env')||p.startsWith('flt'))drawAdsr();
@@ -986,7 +1000,8 @@ function hook(p){
 function applyEuclid(){const A=S.arp,n=A.steps,k=Math.min(A.euc.k,n);for(let i=0;i<n;i++){const j=((i-A.euc.rot)%n+n)%n;A.L.g[i]=k>0&&(j*k)%n<k}}
 /* pannello in linea sotto “Ascolto”: Insieme = modalità accordo, Arpeggio = arpeggiatore */
 const VCM=[['fixed','Stessa ottava'],['close','Chiuso'],['center','Center'],['spread','Spread'],['drop2','Drop 2'],['bass','Basso + accordo']];
-function renderInline(){
+function inlSumUI(){const e=$('inlSum');if(!e)return;const A=S.arp;e.innerHTML=A.on?'Arpeggio · <b>'+(MODES.find(m=>m[0]===A.mode)||['',''])[1]+'</b> · '+(RATES.find(r=>r[0]===A.rate)||['',''])[1]:'Suona insieme · <b>'+(VCM.find(v=>v[0]===S.vc.mode)||['',''])[1]+'</b>';const b=$('inlBox');if(b&&!b._w){b._w=1;b.open=!!S.inlOpen;b.addEventListener('toggle',()=>{if(S.inlOpen!==b.open){S.inlOpen=b.open;save()}})}}
+function renderInline(){inlSumUI();
  $('lsIns').classList.toggle('on',!S.arp.on);$('lsArp').classList.toggle('on',S.arp.on);
  if(S.arp.on)return renderArp();
  const V=S.vc;
@@ -1002,7 +1017,7 @@ function renderInline(){
 function updVcKeys(){const el=$('vcKeys');if(!el)return;const c=last||ch(0,'maj');const ns=voiced(c,false);
  el.innerHTML=miniKeys(ns,10,36)+`<span style="font-size:12px;color:var(--mu);line-height:1.4">${VCM.find(v=>v[0]===S.vc.mode)[1]}<br>${ns.map(nn).join(' ')}</span>`;
  const o=document.querySelector('[data-set="vc.center"]');}
-function renderArp(){
+function renderArp(){inlSumUI();
  const A=S.arp;
  $('inl').innerHTML=`<div class="lab">Arpeggiatore</div>
  ${chipRow('Figura','arp.mode',MODES)}<div class="mdesc" id="mdesc">${MODES.find(m=>m[0]===A.mode)[2]}</div>
@@ -1907,6 +1922,7 @@ function poll(){try{
   if(p&&!prevB[i]&&padLearnBtn(i)){prevB[i]=p;continue}
   if(p&&!prevB[i]){if(learn)showRow('b'+i);else{try{doDown(m.btn[i],i)}catch(e){console.error(e)}try{gp.vibrationActuator&&i<4&&gp.vibrationActuator.playEffect('dual-rumble',{duration:25,strongMagnitude:.25,weakMagnitude:.25}).catch(()=>{})}catch(e){}}}
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
+ {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
  PF.speed=speedHold;padMaps(gp);
  [['L',ana.lx,ana.ly],['R',ana.rx,ana.ry]].forEach(([s,x,y])=>{const c=m[s];
   if(c.mode==='wheel')wheelStick(x,y);
@@ -1956,6 +1972,8 @@ function renderEditor(){if(!$('editor'))return;const box=$('editor');if(!isCusto
 /* ---------- IL CONTROLLER SUONA SOLO L'APP ----------
    Con un controller collegato: il tasto “indietro” (B su Android) non fa uscire dalla pagina,
    croce / A / B non muovono lo scorrimento né cliccano i pulsanti, lo schermo resta acceso. */
+function guideToggle(){initAudio();if(playing||latch||pulse||chain.on||held.length||xHeld){xHeld=false;holdN=0;padHeld=[];if(playing)haltMain(false);stopLive();midiPanic();toast('■ Stop');return}
+ if(S.chain.length){chainPlay();toast('▶ Catena')}else toast('La catena è vuota: tieni premuto un accordo per aggiungerlo')}
 function spaceToggle(){initAudio();if(playing||latch||pulse||chain.on||held.length||xHeld){xHeld=false;holdN=0;padHeld=[];if(playing)haltMain(false);stopLive();midiPanic();toast('■ Stop')}
  else if(S.chain.length){chainPlay();toast('▶ Catena')}else if(S.mode!=='sketch'&&S.notes.length){playMain();toast('▶ Piano roll')}else{xHeld=true;holdN++;chordDown(ensureLast(),false);toast('▶ '+nameOf(last))}}
 window.addEventListener('keydown',e=>{if(e.code!=='Space'&&e.key!==' ')return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)spaceToggle()},{capture:true});
