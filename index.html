@@ -440,7 +440,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Piano roll <small id="rollT"></small></h2>
   <div class="trans" id="rollBar"></div>
   <canvas id="roll"></canvas>
-  <p class="hint">Qui finiscono solo gli accordi che aggiungi alla catena, uno dopo l’altro. Tocca la griglia per aggiungere o togliere una nota. Con un accordo selezionato in libreria o in “Ultimi suonati”, tocca lo step dove inserirlo. Trascina per spostarti, tocca il righello per il cursore di scrittura.</p>
+  <p class="hint">Qui finiscono solo gli accordi che aggiungi alla catena, uno dopo l’altro. Tocca la griglia per aggiungere o togliere una nota. Con un accordo selezionato in libreria o in “Ultimi suonati”, tocca lo step dove inserirlo. Sul telefono trascina per spostarti; tieni premuto un attimo e poi trascina (o attiva ⬚ Seleziona) per disegnare un riquadro e selezionare più note, poi 🗑 Elimina. Sul Mac trascina per selezionare (Maiusc aggiunge), scorri col trackpad per spostarti, Canc per eliminare, Esc per deselezionare. Tocca il righello per il cursore di scrittura.</p>
   <div class="under">
     <div><div id="mkL" hidden></div><svg id="chroma" viewBox="-160 -160 320 320" aria-label="Ruota cromatica"></svg></div>
     <div>
@@ -455,7 +455,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx, croce, LT, RT, B, Back, R3</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Tasto Xbox (centrale)</b><span>start / stop della catena</span><b>Start</b><span>stop</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta sx</b><span id="stkTxt"></span><b>L3 (premi sx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>hold acceso / spento: l’accordo resta; con la levetta scegli il prossimo e lo cambi con A</span><b>Y</b><span>arpeggio ↔ tutte le note insieme</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta dx, croce, LT, RT, B, Back, R3</b><span>liberi: fanno qualcosa solo se li colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡) e tasto Xbox</b><span>start / stop della catena. Sul Mac usa Start: il tasto Xbox lo intercetta macOS e apre l’app Giochi</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta sinistra <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -1232,6 +1232,7 @@ function clampView(){const{W,H}=dims();vx=clamp(vx,0,Math.max(0,S.steps-(W-G)/S.
 function follow(){if(!playing||curStep<0)return;const{W}=dims(),vis=(W-G)/S.zoom;if(curStep<vx||curStep>=vx+vis){vx=Math.floor(curStep/16)*16;clampView()}}
 function drawRoll(){
  const{W,H}=dims(),dpr=window.devicePixelRatio||1;if(!W)return;
+ if(rSel.size)for(const n of rSel)if(!S.notes.includes(n))rSel.delete(n);
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
  const cw=S.zoom,tot=S.steps,sp=scalePcs(),top=PMAX-Math.floor(vy),offY=(vy%1)*RH,rows=Math.ceil((H-RU)/RH)+1;
@@ -1244,7 +1245,9 @@ function drawRoll(){
   if(x+w<G||x>W||y+RH<RU||y>H)continue;
   const act=playing&&curStep>=n.s&&curStep<n.s+n.l,pc=((n.p%12)+12)%12;
   g.fillStyle=act?HC(pc,95,70):HC(pc,62,50);if(act){g.shadowColor=HC(pc,95,60);g.shadowBlur=16}
-  g.fillRect(x+1,y+1,w-1,RH-2);g.shadowBlur=0;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+1,y+RH-4,w-1,3)}
+  g.fillRect(x+1,y+1,w-1,RH-2);g.shadowBlur=0;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+1,y+RH-4,w-1,3);
+  if(rSel.has(n)){g.save();g.shadowColor='rgba(170,195,255,.55)';g.shadowBlur=8;g.strokeStyle='#eef2ff';g.lineWidth=1.6;g.strokeRect(x+1.5,y+1.5,w-2,RH-3);g.restore()}}
+ if(rBox){const bx=Math.min(rBox.x0,rBox.x1),by=Math.min(rBox.y0,rBox.y1),bw=Math.abs(rBox.x1-rBox.x0),bh=Math.abs(rBox.y1-rBox.y0);g.fillStyle='rgba(200,215,255,.10)';g.fillRect(bx,by,bw,bh);g.strokeStyle='rgba(230,238,255,.85)';g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(bx+.5,by+.5,bw,bh);g.setLineDash([])}
  const cx=G+(S.cur-vx)*cw;
  if(S.wr&&cx>=G){g.strokeStyle='#e04848';g.setLineDash([4,4]);g.lineWidth=2;g.beginPath();g.moveTo(cx,RU);g.lineTo(cx,H);g.stroke();g.setLineDash([])}
  g.fillStyle='#171a22';g.fillRect(0,RU,G,H);g.font='9px system-ui,sans-serif';g.textBaseline='middle';g.textAlign='left';
@@ -1258,11 +1261,29 @@ function drawRoll(){
  g.fillStyle='#14161c';g.fillRect(0,0,G,RU);
  if(pick){g.fillStyle=HC(pick.r);g.beginPath();g.arc(12,RU/2,6,0,7);g.fill()}
 }
-let pd=null;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();pd={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,sx:vx,sy:vy,moved:false}});
-cv.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.moved&&Math.hypot(dx,dy)>8)pd.moved=true;if(pd.moved){vx=pd.sx-dx/S.zoom;vy=pd.sy-dy/RH;clampView();rollDirty=true}});
-cv.addEventListener('pointerup',()=>{if(pd&&!pd.moved)rollTap(pd.ox,pd.oy);pd=null});
-cv.addEventListener('pointercancel',()=>pd=null);
+let pd=null,rSel=new Set(),rBox=null,rSelMode=false;
+const rCoord=(ox,oy)=>({s:vx+(ox-G)/S.zoom,p:PMAX-(vy+(oy-RU)/RH)});
+function rBoxSel(){if(!rBox)return;const a=rCoord(rBox.x0,rBox.y0),b=rCoord(rBox.x1,rBox.y1),sA=Math.min(a.s,b.s),sB=Math.max(a.s,b.s),pA=Math.min(a.p,b.p),pB=Math.max(a.p,b.p);
+ const hit=S.notes.filter(n=>n.s<S.steps&&n.s<sB&&n.s+n.l>sA&&n.p>pA&&n.p-1<pB);rSel=new Set(rBox.add?[...rBox.base,...hit]:hit)}
+function rSelClear(){if(!rSel.size)return;rSel.clear();rollDirty=true;renderRollBar()}
+function rollDelSel(){if(!rSel.size)return;const k=rSel.size;pushUndo();S.notes=S.notes.filter(x=>!rSel.has(x));rSel.clear();rollDirty=true;renderRollBar();save();toast(k===1?'1 nota eliminata':k+' note eliminate')}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,inG=ox>=G&&oy>=RU;
+ const P=pd={x:e.clientX,y:e.clientY,ox,oy,sx:vx,sy:vy,moved:false,box:inG&&(e.pointerType==='mouse'||rSelMode),add:e.shiftKey||e.metaKey||e.ctrlKey,lp:null};
+ if(inG&&!P.box)P.lp=setTimeout(()=>{if(pd===P&&!P.moved){P.box=true;rBox={x0:ox,y0:oy,x1:ox,y1:oy,add:P.add,base:[...rSel]};rollDirty=true}},400)});
+cv.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.moved&&Math.hypot(dx,dy)>6){pd.moved=true;clearTimeout(pd.lp)}
+ if(!pd.moved)return;
+ if(pd.box){const r=cv.getBoundingClientRect();if(!rBox)rBox={x0:pd.ox,y0:pd.oy,add:pd.add,base:[...rSel]};rBox.x1=e.clientX-r.left;rBox.y1=e.clientY-r.top;rBoxSel();rollDirty=true;return}
+ vx=pd.sx-dx/S.zoom;vy=pd.sy-dy/RH;clampView();rollDirty=true});
+cv.addEventListener('pointerup',()=>{const P=pd;pd=null;if(!P)return;clearTimeout(P.lp);
+ if(rBox){const moved=P.moved;if(moved)rBoxSel();rBox=null;rollDirty=true;if(moved){renderRollBar();if(rSel.size)toast(rSel.size+(rSel.size===1?' nota selezionata':' note selezionate')+' · '+(matchMedia('(pointer:fine)').matches?'Canc per eliminare':'🗑 per eliminare'));return}}
+ if(P.moved)return;
+ if(rSel.size&&P.ox>=G&&P.oy>=RU){rSelClear();return}
+ rollTap(P.ox,P.oy)});
+cv.addEventListener('pointercancel',()=>{if(pd)clearTimeout(pd.lp);pd=null;if(rBox){rBox=null;rollDirty=true}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const h=e.shiftKey?e.deltaY:e.deltaX,v=e.shiftKey?0:e.deltaY;vx+=h/S.zoom;vy+=v/RH;clampView();rollDirty=true},{passive:false});
+window.addEventListener('keydown',e=>{const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;
+ if((e.key==='Delete'||e.key==='Backspace')&&rSel.size){e.preventDefault();e.stopImmediatePropagation();rollDelSel()}
+ else if(e.key==='Escape'&&rSel.size){e.preventDefault();e.stopImmediatePropagation();rSelClear()}},{capture:true});
 function pushUndo(){undo.push(JSON.stringify(S.notes));if(undo.length>80)undo.shift()}
 function snapScale(p){const sp=scalePcs();for(const d of[0,-1,1,-2,2])if(sp.includes(((p+d)%12+12)%12))return p+d;return p}
 function rollTap(x,y){
@@ -1288,7 +1309,7 @@ function renderRollBar(){
  $('rollBar').innerHTML=`<button class="pri" data-act="play">▶ Play</button><button data-act="pause">❚❚</button><button data-act="stopT">■</button>
  <div class="chips"><span class="hint" style="margin:0 2px;align-self:center">Durata</span>${[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2'],[16,'1 batt.']].map(([v,l])=>`<button class="chip${S.len===v?' on':''}" data-set="len" data-v="${v}">${l}</button>`).join('')}</div>
  <div class="chips"><span class="hint" style="margin:0 2px;align-self:center">Step</span>${[16,32,64,128].map(v=>`<button class="chip${S.steps===v?' on':''}" data-set="steps" data-v="${v}">${v}</button>`).join('')}</div>
- <div class="chips"><button data-act="zo" aria-label="Riduci zoom">−</button><button data-act="zi" aria-label="Aumenta zoom">+</button><button data-act="undo">↶ Annulla</button><button data-act="clr">Svuota</button></div>`;
+ <div class="chips"><button data-act="zo" aria-label="Riduci zoom">−</button><button data-act="zi" aria-label="Aumenta zoom">+</button><button data-act="rSelM" class="${rSelMode?'on':''}" title="Trascina per selezionare più note">⬚ Seleziona</button>${rSel.size?`<button data-act="rDel">🗑 Elimina ${rSel.size}</button>`:''}<button data-act="undo">↶ Annulla</button><button data-act="clr">Svuota</button></div>`;
  tUI();
 }
 
@@ -1920,6 +1941,7 @@ function poll(){try{
  const m=CM();
  for(let i=0;i<Math.min(16,gp.buttons.length);i++){if(i===6||i===7)continue;const b=gp.buttons[i],p=b.pressed||b.value>.5;
   if(p&&!prevB[i]&&padLearnBtn(i)){prevB[i]=p;continue}
+  if(i===9&&!learn){if(p&&!prevB[i])try{guideToggle()}catch(e){console.error(e)}prevB[i]=p;continue}
   if(p&&!prevB[i]){if(learn)showRow('b'+i);else{try{doDown(m.btn[i],i)}catch(e){console.error(e)}try{gp.vibrationActuator&&i<4&&gp.vibrationActuator.playEffect('dual-rumble',{duration:25,strongMagnitude:.25,weakMagnitude:.25}).catch(()=>{})}catch(e){}}}
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
  {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
@@ -2163,7 +2185,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing
 
 /* ---------- AVVIO ---------- */
 buildWheel();renderOct();buildKeys();buildChroma();renderKeySel();wrUI();
-setBpm(S.bpm);renderScale();renderSoundSel();renderStrips();renderRollBar();renderChain();renderChains();renderIdeas();skUI();setMode(S.mode);$('iFind').oninput=renderIdeaList;$('ideaImp').onchange=e=>{const f=e.target.files[0];if(f)ideasImport(f);e.target.value=''};$('iName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ideaSave()}};syncToggles();$('chainsImp').onchange=e=>{const f=e.target.files[0];if(f)chainsImport(f);e.target.value=''};$('cName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();chainSave()}};renderTypes(null);midiInit();padInit();
+setBpm(S.bpm);renderScale();renderSoundSel();renderStrips();renderRollBar();renderChain();renderChains();renderIdeas();skUI();setMode(S.mode);$('iFind').oninput=renderIdeaList;$('ideaImp').onchange=e=>{const f=e.target.files[0];if(f)ideasImport(f);e.target.value=''};$('iName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ideaSave()}};syncToggles();$('chainsImp').onchange=e=>{const f=e.target.files[0];if(f)chainsImport(f);e.target.value=''};$('cName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();chainSave()}};Object.assign(ACT,{rSelM:()=>{rSelMode=!rSelMode;renderRollBar();toast(rSelMode?'Trascina sul piano roll per selezionare le note':'Trascina per spostarti')},rDel:()=>rollDelSel()});
+renderTypes(null);midiInit();padInit();
 {const h=S.hist[0];last=h?ch(h.r,h.t,h.ring):diat(1);show(last,voiced(last,false),false);renderSug()}
 document.querySelectorAll('main>section.sec').forEach(c=>{const h=c.querySelector(':scope>h2');if(!h)return;
  const key=c.id;h.setAttribute('role','button');h.tabIndex=0;
