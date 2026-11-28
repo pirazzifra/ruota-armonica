@@ -1961,6 +1961,9 @@ function spaceToggle(){initAudio();if(playing||latch||pulse||chain.on||held.leng
 window.addEventListener('keydown',e=>{if(e.code!=='Space'&&e.key!==' ')return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)spaceToggle()},{capture:true});
 window.addEventListener('keyup',e=>{if((e.code==='Space'||e.key===' ')&&!(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)))e.preventDefault()},{capture:true});
 let guardOn=false,wakeL=null;
+/* schermo sempre acceso finché l'app è aperta (si riattiva quando si torna sull'app) */
+let wakeAll=null;function keepAwake(){if(!navigator.wakeLock||document.hidden||wakeAll)return;navigator.wakeLock.request('screen').then(w=>{wakeAll=w;w.addEventListener('release',()=>{wakeAll=null})}).catch(()=>{})}
+keepAwake();document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,keepAwake,{capture:true,passive:true}));setInterval(keepAwake,15000);
 const padLive=()=>S.padLock!==false&&gpIdx!=null;
 function guardStart(){if(guardOn||!padLive())return;guardOn=true;try{history.pushState({ra:1},'')}catch(e){}
  if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wakeL=w}).catch(()=>{});lockUI()}
