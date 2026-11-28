@@ -99,8 +99,10 @@ details.more[open] .ml{display:none}details.more:not([open]) .ll{display:none}
 .slot .ro{font-size:11px;opacity:.75}.slot .nm{font-size:18px;font-weight:700}
 .slot .cnt{text-align:right;font-variant-numeric:tabular-nums}.slot .cnt b{font-size:19px;display:block;line-height:1}.slot .cnt small{font-size:10px;opacity:.75}
 .slot{padding-bottom:24px;cursor:grab;touch-action:none}.slot.drag{opacity:.9;z-index:5;box-shadow:0 10px 26px #000b!important;cursor:grabbing}.slot.dropT{outline:2px dashed var(--ink);outline-offset:3px}.slot .x{position:absolute;right:4px;bottom:3px;font-size:13px;opacity:.6;padding:2px 6px}
-.slot.now{box-shadow:0 0 0 2px var(--selc),0 0 7px 0 var(--selg)!important}
-.slot.nav{outline:2px solid var(--selc);outline-offset:3px;filter:drop-shadow(0 0 5px var(--selg))}
+.slot.now{box-shadow:0 0 0 2px #fff,0 0 14px 3px var(--c)!important;animation:nowp var(--beat,.55s) ease-in-out infinite alternate;z-index:2}
+@keyframes nowp{from{box-shadow:0 0 0 2px #fff,0 0 10px 2px var(--c)}to{box-shadow:0 0 0 2px #fff,0 0 26px 8px var(--c)}}
+.slot.now::after{content:"";position:absolute;left:11px;bottom:9px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff,0 0 12px 4px var(--c)}
+.slot.nav{outline:2px dashed var(--selc);outline-offset:4px}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
 .pk{flex:none;display:flex;align-items:stretch;border-radius:8px;overflow:hidden}
 .pk b{display:flex;align-items:center;padding:6px 11px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -488,8 +490,11 @@ const NOTES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const IT=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
 const FIFTHS=[0,7,2,9,4,11,6,1,8,3,10,5];
 const BLACK=[1,3,6,8,10];
-const hue=pc=>(FIFTHS.indexOf(((pc%12)+12)%12)*30+20)%360;
-const HC=(pc,s=78,l=60)=>`oklch(${Math.min(.95,l/100*1.12).toFixed(3)} ${(s/100*.17).toFixed(3)} ${hue(pc)})`;
+/* colori: 7 famiglie, una per nota (Do Re Mi Fa Sol La Si); diesis e bemolle stanno nella famiglia della loro lettera, un filo più scuri */
+const LH=[25,62,98,145,195,255,305],LET=[0,0,1,2,2,3,3,4,5,5,6,6];
+const accN=pc=>/[♯♭]/.test(IT[((pc%12)+12)%12]);
+const hue=pc=>{pc=((pc%12)+12)%12;const n=IT[pc];return(LH[LET[pc]]+(n.includes('♯')?8:n.includes('♭')?-8:0)+360)%360};
+const HC=(pc,s=78,l=60)=>`oklch(${Math.min(.95,(l-(accN(pc)?5:0))/100*1.12).toFixed(3)} ${(s/100*.17).toFixed(3)} ${hue(pc)})`;
 const NC=pc=>`oklch(.78 .16 ${hue(pc)})`;
 const RED='oklch(.62 .16 25)';
 const TYPES={
@@ -728,7 +733,7 @@ const KSC={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
 const keyPcs=()=>KSC[S.key.m].map(i=>(i+S.key.r)%12);
 const chPcs=c=>[...new Set(TYPES[c.t].iv.map(i=>(c.r+i)%12))];
 const inKey=c=>{const k=keyPcs();return chPcs(c).every(p=>k.includes(p))};
-function tileCol(c,sel){const h=hue(c.r);if(sel)return[`oklch(.88 .12 ${h})`,'#0e1013'];return inKey(c)?[`oklch(.78 .13 ${h})`,'#0e1013']:[`oklch(.60 .115 ${h})`,'#0e1013']}
+function tileCol(c,sel){const h=hue(c.r),d=accN(c.r)?.06:0;if(sel)return[`oklch(${(.89-d/2).toFixed(3)} .11 ${h})`,'#0e1013'];return inKey(c)?[`oklch(${(.80-d).toFixed(3)} .13 ${h})`,'#0e1013']:[`oklch(${(.68-d).toFixed(3)} .115 ${h})`,'#0e1013']}
 const tileSt=(c,sel)=>{const[b,f]=tileCol(c,sel),h=hue(c.r);return `background:${b};color:${f};--c:${b}`+(sel?';box-shadow:0 0 0 2px var(--selc),0 0 7px 0 var(--selg)':'')};
 const ROM=['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
 const DEGN=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
@@ -1088,6 +1093,7 @@ const chain={on:false,i:0,k0:0};
 function chainAdd(c){if(!c){toast('Suona prima un accordo');return}const ns=voiced(c,false);S.chain.push({r:c.r,t:c.t,ring:c.ring,ns,...playSet()});const wrote=rollAppend(ns);chainCur=-1;renderChains();if(S.chain.length>32)S.chain.shift();renderChain();save();toast(nameOf(c)+' aggiunto alla catena'+(wrote>=0?' e al piano roll (battuta '+(Math.floor(wrote/16)+1)+')':' · piano roll pieno: allunga la durata per scriverlo'))}
 let chNav=-1,chNavT=null,chNavA=0,chNavR=0;
 function renderChain(){
+ $('slots').style.setProperty('--beat',(60/(S.bpm||110)).toFixed(3)+'s');
  if(chNav>=S.chain.length)chNav=S.chain.length-1;
  $('chainT').textContent=S.chain.length?'· '+S.chain.length+' accordi · '+S.chainBeats+' battiti ciascuno':'';
  $('beatsSeg').innerHTML=[1,2,4,8].map(v=>`<button class="${S.chainBeats===v?'on':''}" data-set="chainBeats" data-v="${v}">${v}</button>`).join('');
