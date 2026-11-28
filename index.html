@@ -382,7 +382,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <svg id="wheel" viewBox="-160 -160 320 320" aria-label="Ruota delle quinte"></svg>
   <div id="io">
   <div class="ior"><span class="iol">Synth MIDI</span><div class="ioc"><select id="mout"><option value="">— nessuno —</option></select><span class="iol2">canale</span><select id="mch"></select><button data-act="midiTest">Test nota</button></div><div class="ioc" id="profRow"><span class="iol2">tipo</span><select id="mprof" aria-label="Tipo di synth"></select><span id="fm1Opt" class="ioc" hidden><span class="iol2">effetti sul canale</span><select id="fm1Fx"></select><select id="fm1Fw" aria-label="Firmware FM-1"><option value="v16">firmware V16 o più</option><option value="v15">firmware V15 o prima</option></select></span></div></div>
-  <div class="ior"><span class="iol">Audio</span><div class="ioc"><button id="appSndB" data-act="appSnd">Suono app: on</button><span id="sinkRow" class="ioc"><select id="sink"><option value="">Uscita predefinita</option></select><button data-act="sinkNames" id="sinkNamesB">Mostra i nomi</button></span></div></div>
+  <div class="ior"><span class="iol">Audio</span><div class="ioc"><button id="appSndB" data-act="appSnd">Suono app: on</button><button id="lisB" data-act="lisT" title="Fa sentire dalle casse del computer l’audio che Tone e Takt mandano via USB">🎧 Ascolta macchine: off</button><span id="sinkRow" class="ioc"><select id="sink"><option value="">Uscita predefinita</option></select><button data-act="sinkNames" id="sinkNamesB">Mostra i nomi</button></span></div></div>
   <div class="ior"><span class="iol">Controlli</span><div class="ioc"><button class="fill" data-act="mapOpen" id="mapB">🎛 Mappa e Impara</button><span id="mapSum" class="hint" style="margin:0"></span></div></div>
   <div id="mst"></div>
   <div id="ksStrip"></div>
@@ -2139,8 +2139,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&guardOn&&
 function lockUI(){const b=$('lockB');if(!b)return;const on=S.padLock!==false;b.textContent='Blocca il telefono sull’app: '+(on?'on':'off');b.classList.toggle('on',on);
  $('lockS').className='hint';$('lockS').style.margin='0';$('lockS').textContent=on?(gpIdx!=null?'attivo: indietro, scorrimento e clic dal controller sono bloccati, schermo sempre acceso':'si attiva quando colleghi il controller'):'il controller può anche muovere la pagina e il tasto indietro'}
 function stkUI(){document.querySelectorAll('#stkSeg button').forEach((b,i)=>b.classList.toggle('on',(i===1)===(S.stick==='point')));const t=$('stkTxt');if(t)t.textContent=S.stick==='point'?'punti la direzione sulla ruota (a metà = minori, a fondo = maggiori); resta sull’ultimo scelto':'passo passo: ti sposti sullo spicchio vicino nella direzione in cui spingi, come lo vedi sulla ruota; tenendo spinto continua'}
+/* Ascolta macchine: audio USB di Digitone / Digitakt (o altre schede scelte) verso l'uscita del computer */
+const LIS={on:false,nodes:[],g:null};
+function lisUI(t){const b=$('lisB');if(b){b.textContent='🎧 Ascolta macchine: '+(LIS.on?(t||'on'):'off');b.classList.toggle('on',LIS.on)}}
+function lisStop(){LIS.nodes.forEach(n=>{try{n.src.disconnect()}catch(e){}try{n.stream.getTracks().forEach(t=>t.stop())}catch(e){}});LIS.nodes=[]}
+async function lisStart(quiet){initAudio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Qui il browser non può ascoltare gli ingressi audio');LIS.on=false;lisUI();return}
+ lisStop();try{if(ctx.state!=='running')await ctx.resume()}catch(e){}
+ let devs=await navigator.mediaDevices.enumerateDevices();
+ if(!devs.some(d=>d.kind==='audioinput'&&d.label)){try{const t=await navigator.mediaDevices.getUserMedia({audio:true});t.getTracks().forEach(x=>x.stop());devs=await navigator.mediaDevices.enumerateDevices()}catch(e){toast('Serve il permesso per gli ingressi audio: consenti il microfono a questa pagina');LIS.on=false;lisUI();save();return}}
+ const ins=devs.filter(d=>d.kind==='audioinput'&&/digitone|digitakt|elektron|syntakt|analog/i.test(d.label));
+ if(!ins.length){if(!quiet)toast('Nessuna macchina audio via USB. Sul Tone/Takt: USB CONFIG → USB AUDIO/MIDI e ricollega il cavo');lisUI('nessuna macchina');return}
+ if(!LIS.g){LIS.g=ctx.createGain();LIS.g.gain.value=1;LIS.g.connect(ctx.destination)}
+ for(const d of ins){try{const st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:d.deviceId},echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:2,latency:0}});const src=ctx.createMediaStreamSource(st);src.connect(LIS.g);LIS.nodes.push({src,stream:st,name:d.label})}catch(e){console.warn(e)}}
+ const nm=LIS.nodes.map(n=>devShort(n.name)).join(' + ');lisUI(nm||'errore');if(!quiet&&nm)toast('🎧 Senti '+nm+' dalle casse del computer')}
+function lisToggle(){LIS.on=!LIS.on;S.listen=LIS.on;save();if(LIS.on)lisStart();else{lisStop();lisUI();toast('Ascolto macchine spento')}}
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(LIS.on)setTimeout(()=>lisStart(true),800)});
 function appSndUI(){const b=$('appSndB');if(b){b.textContent='Suono app: '+(S.appMute?'off':'on');b.classList.toggle('on',!S.appMute)}}
-function padInit(){ppReset();appSndUI();stkUI();pollT=setInterval(poll,16);lockUI()}
+function padInit(){ppReset();appSndUI();if(S.listen){LIS.on=true;lisUI('tocca la pagina');const go=()=>{document.removeEventListener('pointerdown',go,true);document.removeEventListener('keydown',go,true);if(LIS.on)lisStart(true)};document.addEventListener('pointerdown',go,true);document.addEventListener('keydown',go,true)}else lisUI();stkUI();pollT=setInterval(poll,16);lockUI()}
 
 /* ---------- ♪? CHE NOTA CANTO: solo riconoscimento, non scrive niente ---------- */
 const TN={play:false,pm:null,pv:null,on:false,stream:null,src:null,an:null,buf:null,raf:0,ms:[],last:null,since:0,hist:[],silent:0};
@@ -2249,6 +2264,7 @@ const ACT={
  sinkNames:()=>sinkNames(),
  thru:()=>{thruManual=true;S.thru=!S.thru;setTimeout(mStat,0);save();clkUI();toast(S.thru?'Thru acceso: le note in ingresso vanno anche al synth scelto':'Thru spento')},
  clk:i=>{clkManual=true;S.clk=i;clkTs=[];save();clkUI();toast(['Clock interno','L’app manda il clock al synth MIDI','L’app segue il clock della macchina'][i])},
+ lisT:()=>lisToggle(),
  appSnd:()=>{sndManual=true;S.appMute=!S.appMute;applyFx();save();appSndUI();toast(S.appMute?'Suono dell’app spento: senti solo il synth MIDI':'Suono dell’app acceso')},
  wvPrev:()=>wheelView(-1),wvNext:()=>wheelView(1),
  rpPrev:()=>rpStep(-1),rpNext:()=>rpStep(1),
