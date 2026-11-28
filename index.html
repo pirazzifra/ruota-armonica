@@ -97,11 +97,14 @@ details.more[open] .ml{display:none}details.more:not([open]) .ll{display:none}
 @media(min-width:560px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .slot{position:relative;border-radius:10px;padding:9px 11px;display:flex;justify-content:space-between;align-items:flex-start;cursor:pointer}
 .slot .ro{font-size:11px;opacity:.75}.slot .nm{font-size:18px;font-weight:700}
-.slot .cnt{text-align:right;font-variant-numeric:tabular-nums}.slot .cnt b{font-size:19px;display:block;line-height:1}.slot .cnt small{font-size:10px;opacity:.75}
+.slot .cnt{text-align:right;font-variant-numeric:tabular-nums}.slot .cnt b{font-size:19px;display:inline-block;line-height:1;min-width:16px;text-align:center}
+.slot .nsel{display:inline-flex;align-items:center;gap:2px}
+.slot .nb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:rgba(0,0,0,.18);font-size:15px;font-weight:700;cursor:pointer;line-height:1}
+.slot .nb:hover{background:rgba(0,0,0,.32)}.slot .cnt small{font-size:10px;opacity:.75}
 .slot{padding-bottom:24px;cursor:grab;touch-action:none}.slot.drag{opacity:.9;z-index:5;box-shadow:0 10px 26px #000b!important;cursor:grabbing}.slot.dropT{outline:2px dashed var(--ink);outline-offset:3px}.slot .x{position:absolute;right:4px;bottom:3px;font-size:13px;opacity:.6;padding:2px 6px}
 .slot .dup{position:absolute;right:30px;bottom:3px;font-size:14px;opacity:.6;padding:2px 6px;cursor:pointer}
 .slot .dup:hover,.slot .x:hover{opacity:1}
-.slot.now{box-shadow:0 0 0 2px #fff,0 0 14px 3px var(--c)!important;animation:nowp var(--beat,.55s) ease-in-out infinite alternate;z-index:2}
+.slot.now{box-shadow:0 0 0 2px #fff,0 0 8px 1px var(--c)!important;z-index:2}
 @keyframes nowp{from{box-shadow:0 0 0 2px #fff,0 0 10px 2px var(--c)}to{box-shadow:0 0 0 2px #fff,0 0 26px 8px var(--c)}}
 .slot.now::after{content:"";position:absolute;left:11px;bottom:9px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff,0 0 12px 4px var(--c)}
 .slot.nav{outline:2px dashed var(--selc);outline-offset:4px}
@@ -164,7 +167,8 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #midiMore{max-width:560px;margin:8px auto 0;border:1px solid #2a2e36;border-radius:12px;padding:6px 12px}
 #midiMore summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:36px}
 #midiMore summary::-webkit-details-marker{display:none}
-#wheel g.sounding path{stroke:#fff!important;stroke-width:3.2!important;animation:sndp .6s ease-in-out infinite alternate}
+#wheel g.sounding path{stroke:#fff!important;stroke-width:3.4!important}
+#wheel g.sounding{filter:drop-shadow(0 0 3px #fff)}
 @keyframes sndp{from{filter:drop-shadow(0 0 3px #fff)}to{filter:drop-shadow(0 0 11px #fff)}}
 #wheel g.wasp path{stroke:#fff!important;stroke-width:2.4!important;filter:none}
 #chOv .chNext.blink{animation:nxb .17s linear infinite}
@@ -304,7 +308,8 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
  html,body{font-size:16px}
  main{max-width:1560px;display:grid;grid-template-columns:minmax(340px,400px) minmax(460px,1fr) minmax(340px,420px);grid-template-areas:"mode mode mode" "chord wheel chain" "chord wheel idee" "vox vox vox" "keys keys keys" "roll roll roll" "pad pad pad";column-gap:36px;align-items:start;padding:0 24px}
  .modebar{grid-area:mode;max-width:none;padding:12px 14px 0;margin:0}
- #sWheel{grid-area:wheel;border-top:0}#sChord{grid-area:chord;border-top:0}#sChain{grid-area:chain;border-top:0}#sIdee{grid-area:idee}
+ #sWheel{grid-area:wheel;border-top:0}#sChord{grid-area:chord;border-top:0}#sChain{grid-area:chain;border-top:0}
+#savedBox{margin-top:12px}#sIdee{grid-area:idee}
  #sVox{grid-area:vox}#sKeys{grid-area:keys}#sRoll{grid-area:roll}#sPad{grid-area:pad}
  #wheel{max-width:600px}
  .slots{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -395,6 +400,13 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <div class="lbl" style="margin-top:14px">Catena <small id="chainT"></small></div>
   <div class="chips" style="margin-bottom:10px"><button class="pri" data-act="chainPlay" id="chainPlayB">▶ Catena</button><span class="lab" style="margin:0 4px 0 8px;align-self:center">Battiti</span><span class="seg" id="beatsSeg"></span><button data-act="chainWrite">Riscrivi nel piano roll</button><button data-act="chainClr">Svuota</button></div>
   <div class="slots" id="slots"></div>
+  <div id="savedBox">
+  <div class="csave"><input id="cName" maxlength="40" placeholder="Nome della catena" aria-label="Nome della catena"><button class="fill" data-act="chainSave">Salva catena</button></div>
+  <div class="lbl" style="display:flex;justify-content:space-between;align-items:center"><span>Catene salvate <small id="chainsN"></small></span><span class="chips"><button data-act="chainsExp">Esporta</button><span class="btn fbtn" style="min-height:36px">Importa<input type="file" id="chainsImp" accept=".json,application/json" aria-label="Importa catene"></span></span></div>
+  <div id="chainsL"></div>
+  <div class="lbl" style="margin-top:14px">Libreria</div>
+  <div class="strip" id="libS"></div>
+  </div>
   </div>
   <div class="ncount"><button class="fill" data-act="nMinus" aria-label="Meno note">−</button><b id="nCount">3 note</b><button class="fill" data-act="nPlus" aria-label="Più note">+</button></div>
   <div id="cNotes"></div>
@@ -411,13 +423,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 </section>
 
 <section class="sec" id="sChain">
-  <h2>Catene salvate e suggerimenti</h2>
-  <div class="csave"><input id="cName" maxlength="40" placeholder="Nome della catena" aria-label="Nome della catena"><button class="fill" data-act="chainSave">Salva catena</button></div>
-  <div class="lbl" style="display:flex;justify-content:space-between;align-items:center"><span>Catene salvate <small id="chainsN"></small></span><span class="chips"><button data-act="chainsExp">Esporta</button><span class="btn fbtn" style="min-height:36px">Importa<input type="file" id="chainsImp" accept=".json,application/json" aria-label="Importa catene"></span></span></div>
-  <div id="chainsL"></div>
-  <div class="lbl" style="margin-top:18px">Libreria</div>
-  <div class="strip" id="libS"></div>
-  <div class="lbl">Ultimi suonati</div>
+  <div class="lbl" style="margin-top:0">Ultimi suonati</div>
   <div class="strip" id="histS"></div>
   <div id="pick"></div>
   <div class="lbl" style="display:flex;justify-content:space-between"><span id="sugFrom">Potrebbe seguire</span><span>tensione</span></div>
@@ -681,7 +687,7 @@ function buildIR(){if(!ctx)return;const len=Math.floor(ctx.sampleRate*S.fx.rs),b
 function applyFx(){if(!ctx)return;const n=ctx.currentTime;dly.delayTime.setTargetAtTime(Math.min(2.9,60/S.bpm*S.fx.dt),n,.05);dlyFb.gain.setTargetAtTime(S.fx.fb,n,.05);
  out.gain.setTargetAtTime(S.appMute?0:S.vol,n,.02);sdG.gain.setTargetAtTime(S.sd,n,.05);srG.gain.setTargetAtTime(S.sr,n,.05)}
 const voices=[];
-function noteOn(m,t,vel=1){vel*=(S.vel||100)/100;
+function noteOn(m,t,vel=1){vel*=(S.vel||100)/100;noteFlash(t);
  if(ctx.state!=='running'||S.appMute){const v={o:null,oscs:[],off:false,R:S.env[3],uf:null,UF:null,m,dummy:true,cap:!capMute};midiOn(m,t,vel);capOn(m,t,vel);return v}
  const p=PRESETS[S.preset],[A0,D0,Su]=S.env,A=Math.max(A0,.003),D=Math.max(D0,.01);
  const f=440*Math.pow(2,(m-69)/12)*BEND,o=ctx.createGain(),flt=ctx.createBiquadFilter();
@@ -712,6 +718,9 @@ function noteOff(v,t){LV.delete(v);if(v.off)return;v.off=true;t=Math.max(t,nowT(
  g.setTargetAtTime(0,t,R/4);v.oscs.forEach(o=>{try{o.stop(t+R*1.6+.05)}catch(e){}})}
 function kill(v){LV.delete(v);if(!v.off){midiOff(v.m,nowT());if(v.cap)capOffAt(v.m,nowT())}v.off=true;if(v.dummy)return;const n=ctx.currentTime;v.o.gain.cancelScheduledValues(n);v.o.gain.setTargetAtTime(0,n,.01);v.oscs.forEach(o=>{try{o.stop(n+.06)}catch(e){}})}
 const schedUI=(t,fn)=>setTimeout(fn,Math.max(0,(t-nowT())*1000));
+let nfL=0;function noteFlash(t){setTimeout(()=>{const n=performance.now();if(n-nfL<45)return;nfL=n;let g=document.querySelector('#wheel g.sounding');if(!g){try{paintWheel()}catch(e){}g=document.querySelector('#wheel g.sounding')}
+ if(g&&g.animate)g.animate([{filter:'drop-shadow(0 0 18px #fff) brightness(1.35)'},{filter:'drop-shadow(0 0 3px #fff) brightness(1)'}],{duration:240,easing:'ease-out'});
+ const sl=document.querySelector('#slots .slot.now');if(sl&&sl.animate){const c=sl.style.getPropertyValue('--c')||'#fff';sl.animate([{boxShadow:`0 0 0 3px #fff,0 0 30px 10px ${c}`,filter:'brightness(1.2)'},{boxShadow:`0 0 0 2px #fff,0 0 8px 1px ${c}`,filter:'brightness(1)'}],{duration:240,easing:'ease-out'})}},Math.max(0,((t??nowT())-nowT())*1000))}
 function playNote(m,t,dur,vel=1){let v;capMute++;try{v=noteOn(m,t,vel)}finally{capMute--}noteOff(v,t+dur);schedUI(t,()=>snd(m,1));schedUI(t+Math.max(dur,.06),()=>snd(m,-1))}
 
 /* ---------- FEEDBACK VISIVO (colore = nota) ---------- */
@@ -1141,10 +1150,10 @@ function renderChain(){
  $('chainT').textContent=S.chain.length?'· '+S.chain.length+' accordi · '+S.chainBeats+' battiti ciascuno':'';
  $('beatsSeg').innerHTML=[1,2,4,8].map(v=>`<button class="${S.chainBeats===v?'on':''}" data-set="chainBeats" data-v="${v}">${v}</button>`).join('');
  $('chainPlayB').textContent=chain.on?'■ Ferma':'▶ Catena';
- $('slots').innerHTML=S.chain.length?S.chain.map((c,i)=>{const sel=same(c,last)&&!chain.on;return `<div class="slot g${chain.on&&i===chain.i?' now':''}${i===chNav?' nav':''}" style="${tileSt(c,sel)}" data-act="slot" data-i="${i}"><div><div class="ro">${i+1} · ${roman(c)}${c.arp?(c.arp.on?' · arp '+((MODES.find(m=>m[0]===c.arp.mode)||[0,''])[1]):' · '+((VCM.find(v=>v[0]===c.vc)||[0,''])[1])):''}</div><div class="nm">${nameOf(c)}</div></div><div class="cnt"><b>${c.ns.length}</b><small>note</small></div><span class="dup" data-act="slotdup" data-i="${i}" aria-label="Duplica" title="Duplica">⧉</span><span class="x" data-act="slotx" data-i="${i}" aria-label="Togli" title="Togli">✕</span></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Vuota: tieni premuto un accordo (sulla ruota, nei seguiti o negli ultimi suonati) oppure tocca “+ Catena”.</div>'}
+ $('slots').innerHTML=S.chain.length?S.chain.map((c,i)=>{const sel=same(c,last)&&!chain.on;return `<div class="slot g${chain.on&&i===chain.i?' now':''}${i===chNav?' nav':''}" style="${tileSt(c,sel)}" data-act="slot" data-i="${i}"><div><div class="ro">${i+1} · ${roman(c)}${c.arp?(c.arp.on?' · arp '+((MODES.find(m=>m[0]===c.arp.mode)||[0,''])[1]):' · '+((VCM.find(v=>v[0]===c.vc)||[0,''])[1])):''}</div><div class="nm">${nameOf(c)}</div></div><div class="cnt"><span class="nsel"><span class="nb" data-act="slotn" data-i="${i}" data-d="-1" aria-label="Meno note">−</span><b>${c.ns.length}</b><span class="nb" data-act="slotn" data-i="${i}" data-d="1" aria-label="Più note">+</span></span><small>note</small></div><span class="dup" data-act="slotdup" data-i="${i}" aria-label="Duplica" title="Duplica">⧉</span><span class="x" data-act="slotx" data-i="${i}" aria-label="Togli" title="Togli">✕</span></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Vuota: tieni premuto un accordo (sulla ruota, nei seguiti o negli ultimi suonati) oppure tocca “+ Catena”.</div>'}
 let slotDragged=false;
 {const box=$('slots');let dd=null;
- box.addEventListener('pointerdown',e=>{const el=e.target.closest('.slot');if(!el||e.target.closest('[data-act=slotx],[data-act=slotdup]')||e.button>0)return;dd={el,i:+el.dataset.i,t:+el.dataset.i,x:e.clientX,y:e.clientY,on:false,id:e.pointerId}});
+ box.addEventListener('pointerdown',e=>{const el=e.target.closest('.slot');if(!el||e.target.closest('[data-act=slotx],[data-act=slotdup],[data-act=slotn]')||e.button>0)return;dd={el,i:+el.dataset.i,t:+el.dataset.i,x:e.clientX,y:e.clientY,on:false,id:e.pointerId}});
  window.addEventListener('pointermove',e=>{if(!dd||e.pointerId!==dd.id)return;const dx=e.clientX-dd.x,dy=e.clientY-dd.y;
   if(!dd.on){if(Math.hypot(dx,dy)<8)return;dd.on=true;dd.el.classList.add('drag')}
   dd.el.style.transform=`translate(${dx}px,${dy}px)`;let t=dd.i;
@@ -1164,6 +1173,7 @@ function chainTick(k,t){
    Mentre la catena suona, ogni modifica viene salvata subito nell'accordo che sta suonando. */
 let chainApplying=false;
 function playSet(){return{arp:{on:!!S.arp.on,mode:S.arp.mode},vc:S.vc.mode,inv:S.inv||0,oct:S.inOct||0,nAdj:S.nAdj||0,single:!!S.single}}
+function voicedWith(c){const sv={vc:S.vc.mode,inv:S.inv,oct:S.inOct,nAdj:S.nAdj,single:S.single};try{if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;S.single=false;return voiced(c,false)}finally{S.vc.mode=sv.vc;S.inv=sv.inv;S.inOct=sv.oct;S.nAdj=sv.nAdj;S.single=sv.single}}
 function chainApply(c){if(!c.arp)return;chainApplying=true;try{S.arp.on=!!c.arp.on;if(c.arp.mode)S.arp.mode=c.arp.mode;if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;
  if(!!c.single!==!!S.single){S.single=!!c.single;schedUI(0,buildWheel)}}finally{chainApplying=false}}
 function chainCapture(){if(!chain.on||chainApplying)return;const c=S.chain[chain.i];if(!c)return;const p=playSet(),old={arp:c.arp,vc:c.vc,inv:c.inv,oct:c.oct,nAdj:c.nAdj,single:c.single};
@@ -2176,6 +2186,7 @@ const ACT={
  chainClr:()=>{if(!S.chain.length)return;chainSnapPush();chainStop();S.chain=[];renderChain();save();toast('Catena svuotata')},
  slot:(i,b)=>{if(slotDragged)return;const c=S.chain[i];if(!c)return;last=c;initAudio();strumPlay(c.ns,ctx.currentTime+.01,1.1);show(c,c.ns,false);renderSug();renderChain()},
  slotx:i=>{chainSnapPush();S.chain.splice(i,1);if(chain.on&&!S.chain.length)chainStop();renderChain();save()},
+ slotn:(i,b)=>{const c=S.chain[i];if(!c)return;const d=+b.dataset.d,old=c.nAdj||0,base=TYPES[c.t].iv.length,nv=clamp(old+d,2-base,7-base);if(nv===old){toast(d<0?'Minimo 2 note':'Massimo 7 note');return}chainSnapPush();c.nAdj=nv;c.ns=voicedWith(c);if(chain.on&&chain.i===i){chainApplying=true;S.nAdj=nv;chainApplying=false;if(latch)latch=c.ns}renderChain();save();toast(nameOf(c)+': '+c.ns.length+' note')},
  slotdup:i=>{const c=S.chain[i];if(!c)return;chainSnapPush();S.chain.splice(i+1,0,JSON.parse(JSON.stringify(c)));if(chain.on&&chain.i>i)chain.i++;renderChain();save();toast(nameOf(c)+' duplicato · Cmd+Z per annullare')},
  pk:(i,b)=>{const c=(b.dataset.src==='lib'?S.lib:S.hist)[i];pick=same(pick,c)?null:{...c};renderStrips();rollDirty=true;tap(c,false)},
  libx:i=>{if(same(S.lib[i],pick))pick=null;S.lib.splice(i,1);save();renderStrips()},
