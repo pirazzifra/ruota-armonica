@@ -1645,12 +1645,14 @@ const extDrive=()=>S.clk===2&&performance.now()-clkLast<300;
 let clkManual=false,sndManual=false,thruManual=false,chManual=false;
 /* tastiere (KeyStep ecc.) → app → Tone: il Thru si accende da solo quando l'uscita è una Elektron. Quello che arriva da Tone/Takt non viene rimandato. */
 const thruMute=src=>!S.thru||!mOut||!src||mOut.name===src.name||isTgt(src.name);
-function thruAuto(){if(thruManual)return;const t=!!(mOut&&isTgt(mOut.name));if(t!==!!S.thru){S.thru=t;save();clkUI()}}
+function thruAuto(){if(thruManual)return;const t=!!mOut;if(t!==!!S.thru){S.thru=t;save();clkUI()}}
 /* se l'uscita MIDI è il Tone (o un'altra Elektron) il suono dell'app si spegne da solo; si riaccende se la scolleghi */
 function sndAuto(){thruAuto();if(sndManual)return;const m=!!mOut;if(m!==!!S.appMute){S.appMute=m;applyFx();save();appSndUI();toast(m?'Suono dell’app spento: suona il '+devShort(mOut.name):'Suono dell’app acceso')}}
-const clkDev=()=>{if(!MA)return null;const L=[...MA.inputs.values()];return L.find(i=>/digitone/i.test(i.name))||L.find(i=>/digitakt|elektron/i.test(i.name))||null};
+let clkAny=null;
+const clkDev=()=>{if(!MA)return null;const L=[...MA.inputs.values()];return L.find(i=>/digitone/i.test(i.name))||L.find(i=>/digitakt|elektron/i.test(i.name))||(clkAny&&L.find(i=>i.name===clkAny))||null};
 function clkAuto(){if(clkManual||!MA)return;const cd=clkDev(),want=cd?2:(S.clk===2?0:(S.clk||0));if(want!==(S.clk||0)){S.clk=want;clkTs=[];save();clkUI();if(cd)toast(devShort(cd.name)+' collegato: l’app segue il suo clock')}else clkUI()}
-function rtIn(b,ts,src){const cd=clkDev(),fromC=!!cd&&src.name===cd.name;
+function rtIn(b,ts,src){if(b===0xF8&&!clkAny&&src&&!clkDev()&&S.clk!==1){clkAny=src.name;if(!clkManual&&S.clk!==2){S.clk=2;clkTs=[];save();clkUI();toast('Arriva il clock da '+src.name+': l’app segue il suo tempo')}else clkUI()}
+ const cd=clkDev(),fromC=!!cd&&src.name===cd.name;
  if(b===0xF8){if(S.clk===2&&fromC)clkIn(ts);return}
  if(b===0xFA||b===0xFB){if(S.clk===2&&cd&&!fromC)return;mon('▶ start da '+src.name);extStart(src);return}
  if(b===0xFC){if(S.clk===2&&cd&&!fromC)return;mon('■ stop da '+src.name);extStop(src)}}
