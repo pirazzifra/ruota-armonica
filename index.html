@@ -162,6 +162,9 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #midiMore{max-width:560px;margin:8px auto 0;border:1px solid #2a2e36;border-radius:12px;padding:6px 12px}
 #midiMore summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:36px}
 #midiMore summary::-webkit-details-marker{display:none}
+#wheel g.sounding path{stroke:#fff!important;stroke-width:3.2!important;animation:sndp .6s ease-in-out infinite alternate}
+@keyframes sndp{from{filter:drop-shadow(0 0 3px #fff)}to{filter:drop-shadow(0 0 11px #fff)}}
+#wheel g.wasp path{stroke:#fff!important;stroke-width:2!important;stroke-dasharray:3 3}
 #inlBox{margin-top:8px;border-radius:12px;background:var(--btn);padding:0 12px}
 #inlBox summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink);min-height:40px}
 #inlBox summary::-webkit-details-marker{display:none}
@@ -818,6 +821,8 @@ function buildWheel(){
 function wheelView(d){const i=VIEWS.findIndex(v=>v.id===S.wview);S.wview=VIEWS[(i+d+VIEWS.length)%VIEWS.length].id;save();buildWheel();toast('Ruota: '+VIEWS.find(v=>v.id===S.wview).n)}
 let voxSet=new Set();
 const segSel=sg=>last&&last.r===sg.root&&ringOf(last)===sg.ring;
+const sndNow=()=>!!(held.length||latch||pulse||xHeld||pressing>0);
+setInterval(()=>{const v=sndNow()+'|'+(playC?playC.r+playC.ring:'');if(v!==sndWas){sndWas=v;try{paintWheel()}catch(e){}}},120);
 function paintWheel(){if(!segEl.length)return;$('ctrN').textContent=IT[S.key.r]+(S.key.m==='min'?'m':'');
  if(S.wview==='diat'&&segEl.length&&WSEG[0]&&WSEG[0].root!==diat(1).r)return buildWheel();
  let selG=null;
@@ -826,8 +831,9 @@ function paintWheel(){if(!segEl.length)return;$('ctrN').textContent=IT[S.key.r]+
   p.setAttribute('fill',b);p.setAttribute('stroke','#0e1013');p.style.stroke=sel?'var(--selc)':'';p.setAttribute('stroke-width',sel?2.4:2.5);g.querySelectorAll('text').forEach(t=>t.setAttribute('fill',f));
   const vk=(sg.ring==='d'?'d':sg.ring)+sg.root;
   g.style.filter=press?`drop-shadow(0 0 5px ${b})`:sel?'drop-shadow(0 0 4px var(--selg))':voxSet.has(vk)?`drop-shadow(0 0 4px ${b})`:'';
+  const pm=playC&&!chain.on&&playC.r===sg.root&&playC.ring===sg.ring;g.classList.toggle('sounding',!!(pm&&sndNow()));g.classList.toggle('wasp',!!(pm&&!sndNow()));
   if(sel)selG=g});
- if(selG)selG.parentNode.insertBefore(selG,$('ctr'))}
+ if(selG)selG.parentNode.insertBefore(selG,$('ctr'));const sdG=document.querySelector('#wheel g.sounding,#wheel g.wasp');if(sdG)sdG.parentNode.insertBefore(sdG,$('ctr'))}
 
 function renderOct(){const el=$('octSeg');if(!el)return;el.innerHTML=[-2,-1,0,1,2].map(v=>`<button class="${S.inOct===v?'on':''}" data-act="octSet" data-i="${v+2}" aria-label="Ottava ${v}">${v>0?'+'+v:v}</button>`).join('');
  const c=last||ch(S.key.r,'maj'),ns=voiced(c,false);$('octR').textContent=nn(Math.min(...ns))+' – '+nn(Math.max(...ns))}
@@ -878,8 +884,9 @@ function renderTypes(c){const t=c?c.t:'maj',b=x=>`<button class="chip${x===t?' o
 let last=null,held=[],pressT=0,latch=null,pulse=null,pressing=0;
 function pushHist(c){S.hist=S.hist.filter(x=>!same(x,c));S.hist.unshift({r:c.r,t:c.t,ring:c.ring});S.hist.length=Math.min(S.hist.length,8);renderStrips();save()}
 function strumPlay(ns,t,dur,vel=1){const st=(S.vc.strum||0)/1000;ns.forEach((m,q)=>playNote(m,t+q*st,Math.max(.05,dur-q*st*.5),vel))}
+let playC=null,sndWas=null;
 function chordDown(c,hist=true){
- initAudio();last=c;pressing++;if(c.t in FAM)S.fam=FAM[c.t];renderSug();if(hist)pushHist(c);const ns=liveNotes(c);show(c,ns,false);
+ initAudio();last=c;playC={r:c.r,ring:ringOf(c)};pressing++;if(c.t in FAM)S.fam=FAM[c.t];renderSug();if(hist)pushHist(c);const ns=liveNotes(c);show(c,ns,false);
  if(S.wr)writeNotes(ns);
  uiHarm=ns;dirty=true;
  if(S.arp.on){latch=ns;pulse=null;startClock();return}
