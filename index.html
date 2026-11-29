@@ -2092,6 +2092,7 @@ function skUI(){const r=$('skRecB');if(!r)return;r.classList.toggle('recon',!!CA
  const sk=S.skCur;$('skInfo').textContent=CAP.rec?'● registro le note':skVoxOn&&vox.on?'● ascolto la voce':sk.notes.length?sk.notes.length+' note · '+sk.len.toFixed(1)+' s':'';
  $('skHist').innerHTML=S.skList.map((x,i)=>`<div class="pk" style="background:#1f2228;color:var(--ink)"><b data-act="skLoad" data-i="${i}" style="color:${HC(x.notes[0]?x.notes[0].p%12:0,80,70)}">${esc(x.name)}</b><span data-act="skDel" data-i="${i}" aria-label="Elimina">✕</span></div>`).join('');skDraw()}
 new ResizeObserver(()=>skDraw()).observe($('skRoll'));
+window.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if((k!=='a'&&k!=='l')||e.repeat||e.metaKey||e.ctrlKey||e.altKey||(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))||(e.target&&e.target.isContentEditable))return;e.preventDefault();initAudio();if(k==='a')toggleArp();else toggleHold()});
 window.addEventListener('keydown',e=>{if((e.key==='r'||e.key==='R')&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))){e.preventDefault();skRec()}});
 /* ---------- MIDI OUT (facoltativo) ---------- */
 let MA=null,mOut=null;
