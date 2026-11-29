@@ -388,7 +388,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <div id="ksStrip"></div>
   <details id="midiMore"><summary><span>Ingressi MIDI e clock</span><span id="inSum" class="hint" style="margin:0"></span></summary>
    <div class="mrow">Ingresso <select id="min"></select> canale <select id="minCh"></select> <button id="thruB" data-act="thru">Thru: off</button></div>
-   <div class="mrow">Clock <span class="seg" id="clkSeg"><button data-act="clk" data-i="0">Interno</button><button data-act="clk" data-i="1">Invia</button><button data-act="clk" data-i="2">Segui esterno</button></span><span id="clkSt" class="hint" style="margin:0"></span></div>
+   <div class="mrow">Clock <span class="seg" id="clkSeg"><button data-act="clk" data-i="0">Interno</button><button data-act="clk" data-i="1">Invia</button><button data-act="clk" data-i="2">Segui esterno</button></span><span id="clkSt" class="hint" style="margin:0"></span><span class="hint" style="margin:0" title="Le note partono in anticipo di questi millisecondi per compensare la USB. Se l’app arriva ancora dopo il Tone, alza; se arriva prima, abbassa.">anticipo <input id="midiLat" type="number" min="0" max="40" step="1" style="width:52px"> ms</span></div>
    <div id="mmon" aria-live="off"></div>
    <p class="hint" style="margin:6px 0 0;font-size:12px">Le note che arrivano (KeyStep, Tone, Takt) suonano col suono dell’app, si accendono sulle tastiere e l’accordo viene riconosciuto. Thru le rimanda al synth scelto sopra. Stop sulla macchina ferma l’app; play riparte con quello che stava suonando (catena o piano roll). Se nell’app non suonava niente, play non avvia niente. “Invia” manda il tempo e start/stop al synth scelto; “Segui esterno” va a tempo col clock della macchina, impulso per impulso.</p>
   </details>
@@ -978,7 +978,7 @@ function markScaleKeys(){const sp=scalePcs();for(const m in keyEls)keyEls[m].cla
 /* ---------- CLOCK · SEQUENCER · ARP ---------- */
 const PPQ=24,tickD=()=>60/S.bpm/PPQ;
 let clockOn=false,tick=0,nextT=0,timer=null,playing=false,curStep=-1,harm=[],laneNow=-1;const RT={sig:'',n:0};
-function startClock(from){if(clockOn)return;initAudio();clockOn=true;tick=(from||0)*6;nextT=nowT()+.06;clkSend(0xFA,nextT);timer=setInterval(sched,20)}
+function startClock(from){if(clockOn)return;initAudio();clockOn=true;clkPred=false;tick=(from||0)*6;nextT=nowT()+.06;clkSend(0xFA,nextT);timer=setInterval(sched,20)}
 function stopClock(){if(clockOn)clkSend(0xFC,nowT());clearInterval(timer);clockOn=false}
 function stopClockIfIdle(){if(!playing&&!latch&&!pulse&&!chain.on)stopClock()}
 function sched(){if(extDrive())return;const nw=nowT();if(nextT<nw)nextT=nw+.01;while(nextT<nowT()+.12){if(S.clk===1&&mOut)midiSend([0xF8],nextT);doTick(tick,nextT);nextT+=tickD();tick++}}
@@ -1837,7 +1837,16 @@ function onMidiIn(e,src,sel){const d=e.data,st=d[0]&0xF0,ch=(d[0]&15)+1;if(d[0]>
  else if(st===0x80||(st===0x90&&d[2]===0)){inNoteOff(d[1])}
  else if(st===0xB0){mon(src.name.slice(0,18)+' · ch'+ch+' · CC'+d[1]+' = '+d[2]);if(!thruMute(src)&&[1,2,11,64].includes(d[1]))midiSend([0xB0|mch(),d[1],d[2]])}
  else if(st===0xE0||st===0xD0||st===0xA0){if(!thruMute(src))midiSend(st===0xD0?[st|mch(),d[1]]:[st|mch(),d[1],d[2]])}}
-function clkIn(ts){clkLast=performance.now();if(clockOn){const tt=nowT()+(ts-performance.now())/1000+.02;doTick(tick,tt);tick++;nextT=tt+tickD()}
+/* Segui esterno senza ritardo: dall'intervallo tra gli impulsi l'app sa quando arriva il prossimo
+   e manda le note un tick in anticipo, con timestamp esatto (meno l'anticipo in ms per la USB). */
+let clkPer=0,clkPrev=0,clkPred=false;
+function clkIn(ts){clkLast=performance.now();
+ const d=clkPrev?ts-clkPrev:0;clkPrev=ts;
+ if(d>0&&d<200)clkPer=clkPer&&Math.abs(d-clkPer)<clkPer*.5?clkPer*.85+d*.15:d;else{clkPer=0;clkPred=false}
+ if(clockOn){const n0=nowT(),base=n0+(ts-performance.now())/1000,lat=(S.midiLat??3)/1000,mn=n0+.0005;
+  if(!clkPred){doTick(tick,Math.max(mn,base));tick++}
+  if(clkPer){doTick(tick,Math.max(mn,base+clkPer/1000-lat));tick++;clkPred=true}else clkPred=false;
+  nextT=base+2*(clkPer/1000||tickD())}
  clkTs.push(ts);if(clkTs.length>49)clkTs.shift();if(clkTs.length<25)return;const n=clkTs.length-1,per=(clkTs[n]-clkTs[0])/n,bpm=60000/(per*24);
  if(bpm>30&&bpm<300&&Math.abs(bpm-S.bpm)>=.6){setBpm(Math.round(bpm));}const el=$('clkSt');if(el)el.textContent='tempo dalla macchina: '+bpm.toFixed(1)+' bpm'}
 /* start / stop dai tasti play delle macchine: valgono in ogni modalità di clock. Start riparte dall'inizio. */
@@ -1851,7 +1860,7 @@ function clkUI(){document.querySelectorAll('#clkSeg button').forEach((b,i)=>b.cl
 function clkSend(b,t){if(S.clk===1&&mOut&&!(clkEcho&&mOut.name===clkEcho))midiSend([b],t)}
 function mFill(){const s=$('mout');let cur=s.value;s.length=1;let want=S.midiOut||'';MA.outputs.forEach(o=>{s.add(new Option(o.name,o.id));if(!cur&&want&&o.name===want)cur=o.id});if(!cur&&!want){for(const o of MA.outputs.values())if(/digitone/i.test(o.name)){cur=o.id;S.midiOut=o.name;save();break}}s.value=cur;mOut=MA.outputs.get(s.value)||null;sndAuto();mStat();try{profUI()}catch(e){}}
 function mStat(){const tm=toneMuted();$('mst').style.color=tm?'var(--red)':'';$('mst').textContent=(tm?'● MUTO dal Tone · ':'')+(!MA?'MIDI non disponibile in questa finestra: apri l’app in Chrome (con cavo USB OTG il synth compare qui).':MA.outputs.size?(mOut?'→ '+mOut.name+' · canale '+$('mch').value+(S.thru?' · la tastiera suona il '+devShort(mOut.name):''):'Scegli il synth in “MIDI out”.'):'Nessun dispositivo MIDI collegato.')+(()=>{try{return gpIdx!=null?' · 🎮 controller collegato':' · 🎮 controller: premi un tasto'}catch(e){return ''}})()}
-function midiInit(){sinkFill();$('sink').onchange=e=>sinkSet(e.target.value);for(let i=1;i<=16;i++)$('mch').add(new Option(i,i));$('mch').value=S.midiCh||1;$('minCh').innerHTML='<option value="0">Tutti</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');$('minCh').value=S.inCh||0;
+function midiInit(){sinkFill();$('sink').onchange=e=>sinkSet(e.target.value);for(let i=1;i<=16;i++)$('mch').add(new Option(i,i));$('mch').value=S.midiCh||1;{const L=$('midiLat');L.value=S.midiLat??3;L.onchange=()=>{S.midiLat=Math.max(0,Math.min(40,Math.round(+L.value||0)));L.value=S.midiLat;save()}}$('minCh').innerHTML='<option value="0">Tutti</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');$('minCh').value=S.inCh||0;
  $('min').onchange=()=>{const v=$('min').value;S.midiIn=v==='*'||v===''?v:(MA&&MA.inputs.get(v)?MA.inputs.get(v).name:'*');save();inBind()};$('minCh').onchange=()=>{S.inCh=+$('minCh').value;save()};clkUI();
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(a=>{MA=a;mFill();inFill();learnUI();clkAuto();a.onstatechange=()=>{mFill();inFill();clkAuto();learnUI()}}).catch(()=>mStat());else mStat();
  $('mout').onchange=()=>{mOut=MA?MA.outputs.get($('mout').value)||null:null;S.midiOut=mOut?mOut.name:'';save();sndAuto();mStat();profUI();learnUI()};
