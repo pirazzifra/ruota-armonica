@@ -381,6 +381,14 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #chainPlayB.on{animation:none}
 /* ruota grande a destra */
 #sWheel .keyrow{flex-wrap:wrap;gap:5px}
+@media(min-width:1100px){
+ #sWheel{display:grid;grid-template-columns:minmax(0,1fr) 158px;column-gap:16px;grid-template-areas:"k k" "w h" "w g" "w d";align-items:start}
+ #sWheel .keyrow{grid-area:k}#wheel{grid-area:w;margin:0 auto}
+ .sugh{grid-area:h;margin-top:4px;flex-direction:column;gap:0;font-size:10px}
+ #sug{grid-area:g;grid-template-columns:minmax(0,1fr);gap:4px}#sugD{grid-area:d;font-size:11px;line-height:1.35}
+ #sug .sc{min-height:0;padding:5px 7px 6px;display:flex;align-items:baseline;gap:6px}#sug .sc b{font-size:13px;flex:none}#sug .sc small{font-size:10px;flex:1;min-width:0}#sug .sc .ad{top:2px}#sug .sc .fit{bottom:3px}
+ #sHist{border-top:0;padding-top:4px}
+}
 @media(min-width:1100px){#sWheel .keyrow{flex-wrap:nowrap;white-space:nowrap}#sWheel .keyrow .lab{margin-left:6px!important}#sWheel .keyrow .seg button{padding:2px 8px;min-width:0}#wvName{min-width:64px!important}#octR{display:none}#sWheel .keyrow select{max-width:150px}}
 #wheel{max-width:min(680px,max(400px,calc(100vh - 380px)))}
 .sbar .modebar{padding:0;margin:0 0 0 auto;max-width:none}.sbar .modebar .lab{display:none}
@@ -467,6 +475,7 @@ body.dragC,body.dragC *{cursor:grabbing!important}
 #tlSel{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mu);min-height:0}
 #tlSel:empty{display:none}
 #tlSel .tile{font-size:14px;padding:4px 9px}
+#tlSel .seg button{min-height:30px;padding:2px 9px;font-size:12px}#tlSel .seg button.on{color:#000}
 #tlSel button{min-height:32px;padding:2px 9px;color:var(--ink)}
 #tlSel .cnt{display:inline-flex;align-items:center;gap:2px;border:1px solid #2a2e36;border-radius:9px;padding:0 2px}
 #tlSel .cnt b{min-width:22px;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -562,12 +571,7 @@ body.dragC,body.dragC *{cursor:grabbing!important}
 
 <div class="cols">
 <div class="colL">
-<section class="sec" id="sHist">
-  <div class="lbl" style="margin-top:0">Ultimi suonati</div>
-  <div class="hrow" id="histS"></div>
-  <div id="histD"></div>
-  <div id="pick"></div>
-</section>
+
 <section class="sec" id="sChord">
   <div id="chainBox">
   <div class="tlbar"><button class="pri" data-act="chainPlay" id="chainPlayB">▶ Catena</button><button data-act="edTg" id="edB">✎ Modifica</button><select id="meterSel" aria-label="Metro" title="Metro"></select><button class="tg" data-act="metro" id="metroB" title="Metronomo">♩</button><span class="trs" title="Trasponi tutta la catena"><button data-act="trDn" aria-label="Trasponi giù">−</button><button data-act="tr0" id="trV" title="Tocca per tornare all’originale">0</button><button data-act="trUp" aria-label="Trasponi su">+</button></span><button data-act="emptyAdd" title="Accordo vuoto da riempire con i seguiti">+ ?</button><span class="sp"></span><small id="chainT"></small></div>
@@ -608,6 +612,12 @@ body.dragC,body.dragC *{cursor:grabbing!important}
   <div class="lbl sugh"><span id="sugFrom">Potrebbe seguire</span><span>calmo → teso</span></div>
   <div id="sug" class="sgrid"><div class="empty">Suona un accordo: qui compaiono 12 accordi che possono seguire, dal più calmo al più teso.</div></div>
   <div id="sugD"></div>
+</section>
+<section class="sec" id="sHist">
+  <div class="lbl" style="margin-top:0">Ultimi suonati</div>
+  <div class="hrow" id="histS"></div>
+  <div id="histD"></div>
+  <div id="pick"></div>
 </section>
 </div>
 </div>
@@ -1127,11 +1137,17 @@ function renderTypes(c){const t=c?c.t:'maj',b=x=>`<button class="chip${x===t?' o
 /* ---------- INGRESSO LIVE · LOOP ---------- */
 let last=null,held=[],pressT=0,latch=null,pulse=null,pressing=0;
 function pushHist(c){S.hist=S.hist.filter(x=>!same(x,c));S.hist.unshift({r:c.r,t:c.t,ring:c.ring});S.hist.length=Math.min(S.hist.length,8);renderStrips();save()}
-let chordColl=0;
+let chordColl=0,PV={tok:0};
+function pvStop(){PV.tok++}
+/* anteprima di un accordo della catena: arpeggio se l'accordo è salvato in arp, insieme altrimenti; non tocca Arp/Loop in alto */
+function chordPreview(c){initAudio();pvStop();const tok=PV.tok,ns=c.ns||[],t0=nowT()+.02,dur=Math.min(bOf(c),8)*60/S.bpm;if(!ns.length)return;
+ if(!(c.arp&&c.arp.on)){strumPlay(ns,t0,Math.max(.6,dur*.95),1);return}
+ chokeAt(t0);const sd=(S.arp.rate||6)*tickD(),N=Math.max(1,Math.floor(dur/sd+.001));let k=0;RT.sig='';
+ const run=()=>{if(tok!==PV.tok)return;const now=nowT();while(k<N&&t0+k*sd<now+.12){const m0=S.arp.mode;S.arp.mode=c.arp.mode||m0;try{arpStep(ns,t0+k*sd,sd,k)}finally{S.arp.mode=m0}k++}if(k<N)setTimeout(run,40)};run()}
 function strumPlay(ns,t,dur,vel=1){const st=(S.vc.strum||0)/1000;chokeAt(t);chordColl++;try{ns.forEach((m,q)=>playNote(m,t+q*st,Math.max(.05,dur-q*st*.5),vel))}finally{chordColl--}}
 let playC=null,sndWas=null;
 function chordDown(c,hist=true){
- initAudio();last=c;playC={r:c.r,ring:ringOf(c)};pressing++;if(c.t in FAM)S.fam=FAM[c.t];renderSug();if(hist)pushHist(c);const ns=liveNotes(c);show(c,ns,false);
+ initAudio();pvStop();last=c;playC={r:c.r,ring:ringOf(c)};pressing++;if(c.t in FAM)S.fam=FAM[c.t];renderSug();if(hist)pushHist(c);const ns=liveNotes(c);show(c,ns,false);
  if(S.wr)writeNotes(ns);
  uiHarm=ns;dirty=true;
  if(S.arp.on){chokeAt(nowT()+.005);latch=ns;pulse=null;RT.sig='';startClock();return}
@@ -1146,7 +1162,7 @@ function chordUp(min=.45){pressing=Math.max(0,pressing-1);if(pressing)return;
  if(S.arp.on){if(!chain.on){latch=null;stopClockIfIdle();if(!playing)uiHarm=[];dirty=true}return}
  release(min)}
 const tap=(c,hist=true)=>{chordDown(c,hist);setTimeout(()=>chordUp(1.1),S.hold?0:10)};
-function stopLive(){latch=null;pulse=null;pressing=0;chainStop();release(0);if(!playing)uiHarm=[];dirty=true;stopClockIfIdle();renderChain()}
+function stopLive(){pvStop();latch=null;pulse=null;pressing=0;chainStop();release(0);if(!playing)uiHarm=[];dirty=true;stopClockIfIdle();renderChain()}
 function liveNote(m,dur=.5){initAudio();if(S.wr)writeNotes([m]);playNote(m,ctx.currentTime+.01,dur)}
 function retrigger(){if(!last)return;const ns=liveNotes(last);show(last,ns,false);uiHarm=ns;dirty=true;
  if(latch)latch=ns;else if(pulse)pulse={ns,k0:null};else{initAudio();strumPlay(ns,nowT()+.01,1.1)}}
@@ -1404,7 +1420,7 @@ function renderTL(){const el=$('tl');if(!el)return;const V=tlView(),R=rowB(),M=S
    if(o.p)cls+=' prov';else if(ED.on&&!ED.prov&&ED.cur===2*o.i+1)cls+=' edc';
    if(!ED.on&&k===chNav)cls+=' sel';if(chain.on&&k===chain.i)cls+=' now';if(CED.on&&!o.p&&o.i===CED.i)cls+=' cedOn';if(tlDrag&&tlDrag.mode==='mv'&&tlDrag.on&&tlDrag.k===k)cls+=' drg';
    const first=s0>=r0,lastSeg=e0<=r0+R;
-   tk+=`<div class="blk${cls}" style="left:${((a-r0)/R*100).toFixed(3)}%;width:${((z-a)/R*100).toFixed(3)}%;${c.empty?'':tileSt(c)}" data-act="tlk" data-k="${k}" data-i="${o.i}" title="${nameOf(c)} · ${bOf(c)} battiti">${first?`<div class="nm">${nameOf(c)}</div><div class="ro">${o.p?'provvisorio':roman(c)} · ${bOf(c)}</div>`:`<div class="nm" style="opacity:.5">${nameOf(c)}</div>`}${lastSeg?`<span class="hdl" data-k="${k}"></span>`:''}</div>`});
+   tk+=`<div class="blk${cls}" style="left:${((a-r0)/R*100).toFixed(3)}%;width:${((z-a)/R*100).toFixed(3)}%;${c.empty?'':tileSt(c)}" data-act="tlk" data-k="${k}" data-i="${o.i}" title="${nameOf(c)} · ${bOf(c)} battiti">${first?`<div class="nm">${nameOf(c)}</div><div class="ro">${o.p?'provvisorio':roman(c)} · ${bOf(c)}${c.arp&&c.arp.on&&!c.empty?' · arp':''}</div>`:`<div class="nm" style="opacity:.5">${nameOf(c)}</div>`}${lastSeg?`<span class="hdl" data-k="${k}"></span>`:''}</div>`});
   if(insAt>=r0&&(insAt<r0+R||(insAt===r0+R&&r===rows-1)))tk+=`<div class="insb" style="left:${((insAt-r0)/R*100).toFixed(3)}%"></div>`;
   h+=`<div class="tlr" data-r="${r}"><div class="ru" data-r="${r}" title="Tocca o trascina: la catena parte da qui">${ru}</div><div class="trk">${tk}</div><div class="ph"></div></div>`}
  el.innerHTML=h;tlSt={V,st,T,R,rows};tlHead()}
@@ -1447,10 +1463,10 @@ window.addEventListener('pointercancel',()=>{if(DRG&&DRG.g)DRG.g.remove();DRG=nu
 /* barra sotto la timeline: l'accordo scelto (bordo bianco) */
 function tlSelR(){const el=$('tlSel');if(!el)return;const c=!ED.on&&chNav>=0?S.chain[chNav]:null;if(!c){el.innerHTML='';return}
  el.innerHTML=`<span class="tile" style="${c.empty?'background:#2a2e36;color:#fff':tileSt(c)}">${chNav+1} · ${nameOf(c)}</span><span class="cnt" title="Durata"><button data-act="selB" data-i="-1" aria-label="Più corto">−</button><b>${bOf(c)}</b><button data-act="selB" data-i="1" aria-label="Più lungo">+</button></span><small>battiti</small>`+
-  (c.empty?'<small>· riempilo: + su un seguito, R3 o la ruota tenuta premuta</small>':`<span class="cnt" title="Note"><button data-act="selN" data-i="-1" aria-label="Meno note">−</button><b>${c.ns.length}</b><button data-act="selN" data-i="1" aria-label="Più note">+</button></span><small>note</small><button data-act="cedOpen" title="Tutte le impostazioni dell’accordo (${PL('Back')})">⚙ Accordo</button>`)+
+  (c.empty?'<small>· riempilo: + su un seguito, R3 o la ruota tenuta premuta</small>':`<span class="seg" title="Come suona questo accordo in catena (si salva)"><button data-act="selArp" data-i="0" class="${c.arp&&c.arp.on?'':'on'}">Insieme</button><button data-act="selArp" data-i="1" class="${c.arp&&c.arp.on?'on':''}">Arp</button></span><span class="cnt" title="Note"><button data-act="selN" data-i="-1" aria-label="Meno note">−</button><b>${c.ns.length}</b><button data-act="selN" data-i="1" aria-label="Più note">+</button></span><small>note</small><button data-act="cedOpen" title="Tutte le impostazioni dell’accordo (${PL('Back')})">⚙ Accordo</button>`)+
   `<button data-act="slotdup" data-i="${chNav}" title="Duplica">⧉</button><button data-act="slotx" data-i="${chNav}" title="Togli">✕</button><button data-act="selX" title="Deseleziona (Esc)">×</button>`}
 function chainCut(){const n=nowT();chainV.forEach(v=>{if(v.mt){clearTimeout(v.mt);v.mt=null;midiSend([0x80|mch(),v.m&127,0],n)}if(!v.dummy&&v.o){try{v.o.gain.cancelScheduledValues(ctx.currentTime);v.o.gain.setTargetAtTime(0,ctx.currentTime,.015);v.oscs.forEach(o=>{try{o.stop(ctx.currentTime+.08)}catch(e){}})}catch(e){}}LV.delete(v)});chainV=[]}
-function chainFrom(b){const L=edList();if(!L.length){toast('La catena è vuota');return}if(playing)haltMain(false);initAudio();release(0);pulse=null;const was=chain.on;if(was)chainCut();else chainOrigSet();
+function chainFrom(b){pvStop();const L=edList();if(!L.length){toast('La catena è vuota');return}if(playing)haltMain(false);initAudio();release(0);pulse=null;const was=chain.on;if(was)chainCut();else chainOrigSet();
  const st=chStarts(L);b=clamp(Math.floor(b||0),0,Math.max(0,st.T-1));chain.on=true;chain.k0=null;chain.from=b;chain.q=[];chain.i=Math.max(0,st.s.findIndex((x,j)=>b>=x&&b<x+bOf(L[j])));RT.sig='';startClock();renderChain()}
 function chainPlay(){chainFrom(0)}
 function chainStop(){extWas=null;if(!chain.on)return;chain.on=false;latch=null;chainCut();chain.q=[];stopClockIfIdle();renderChain()}
@@ -2787,9 +2803,10 @@ const ACT={
  sugadd:i=>chainAdd(sugList[i].c),
  chainPlay:()=>chain.on?chainStop():chainPlay(),chainWrite:chainWrite,
  edTg:edToggle,edEmp:edEmpty,edDu:i=>edDur(i),
- tlk:i=>{if(tlNoClick||!tlSt)return;const o=tlSt.V[i];if(!o)return;if(ED.on){edGo(o.p?-1:2*o.i+1);return}const c=S.chain[i];chNav=i;if(!c.empty){last=c;initAudio();strumPlay(c.ns,ctx.currentTime+.01,Math.min(2.2,Math.max(.6,bOf(c)*60/S.bpm*.9)));show(c,c.ns,false)}else toast('“?” scelto: + su un seguito per riempirlo');renderSug();renderChain();if(CED.on){CED.i=i;cedRender()}},
+ tlk:i=>{if(tlNoClick||!tlSt)return;const o=tlSt.V[i];if(!o)return;if(ED.on){edGo(o.p?-1:2*o.i+1);return}const c=S.chain[i];chNav=i;if(!c.empty){last=c;chordPreview(c);show(c,c.ns,false)}else toast('“?” scelto: + su un seguito per riempirlo');renderSug();renderChain();if(CED.on){CED.i=i;cedRender()}},
  selB:d=>{const c=S.chain[chNav];if(!c)return;const nb=clamp(bOf(c)+d,1,64);if(nb===bOf(c))return;chainSnapPush();c.b=nb;save();renderChain()},
- selN:d=>ACT.slotn(chNav,{dataset:{d}}),selX:()=>{chNav=-1;renderChain();renderSug()},cedOpen:()=>{if(CED.on)cedToggle();else cedToggle()},
+ selN:d=>ACT.slotn(chNav,{dataset:{d}}),selArp:i=>{const c=S.chain[chNav];if(!c||c.empty)return;const on=!!+i;if(!!(c.arp&&c.arp.on)===on)return;chainSnapPush();c.arp={...(c.arp||{mode:S.arp.mode}),on};if(chain.on&&chain.i===chNav){chainApply(c);if(on){latch=c.ns;RT.sig=''}}save();renderChain();toast(nameOf(c)+(on?': in catena suona in arpeggio':': in catena suona tutto insieme'))},
+ selX:()=>{chNav=-1;renderChain();renderSug()},cedOpen:()=>{if(CED.on)cedToggle();else cedToggle()},
  choke:()=>{S.choke=!S.choke;save();chokeUI();toast(S.choke?'Choke acceso: ogni accordo nuovo ferma subito quello prima':'Choke spento: gli accordi possono sovrapporsi')},
  metro:()=>{S.metro=!S.metro;save();tlBarUI();toast(S.metro?'Metronomo acceso (suona con la catena e col piano roll)':'Metronomo spento')},
  trUp:()=>chainTr(1),trDn:()=>chainTr(-1),tr0:()=>{if(S.chTr)chainTr(-S.chTr)},
