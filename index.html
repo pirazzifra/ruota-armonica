@@ -44,6 +44,8 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--ink)}
 #mk .k.w{height:60px;background:#d9dce2;border:1px solid #0e1013;color:#6a6f7a}
 #mk .k.b{height:36px;background:#22252b;border:1px solid #0e1013;z-index:2}
 #mk .k.on{background:var(--red)!important;color:#fff}
+#mk .k.w.dim{background:#6b6f78;color:#3a3d44}#mk .k.b.dim{background:#0c0d10}
+#mk .k{transition:background .08s}
 #mkL{display:none}
 main{max-width:780px;margin:0 auto}
 section.sec{padding:16px 14px 18px;border-top:1px solid var(--ln)}
@@ -959,7 +961,7 @@ function renderSounding(){
  $('poly').setAttribute('stroke',col);$('poly').setAttribute('fill',col);
  $('chC').textContent=c?nameOf(c):(uiHarm.length?uiHarm.map(m=>NOTES[m%12]).join(' '):'—');$('chC').style.fill=c?HC(c.r,85,66):'#eceff5';
 }
-/* mini tastiera: 2 ottave, 3 quando serve; note suonate in rosso tenue */
+/* tastiera grande in alto */
 let mkSt=-1,mkOc=0,mkSig='';const mkEls={};
 function buildMini(st,oc){
  mkSt=st;mkOc=oc;const n=7*oc+1,w=100/n,el=$('mk');let wi=0,h='';
@@ -968,15 +970,12 @@ function buildMini(st,oc){
  el.innerHTML=h;for(const k in mkEls)delete mkEls[k];el.querySelectorAll('.k').forEach(k=>mkEls[k.dataset.m]=k);
  $('mkL').textContent=oc+' ottave · '+nn(st)+' – '+nn(st+12*oc);
 }
+/* tastiera grande: 61 tasti fissi (Do2–Do7). Mentre suona un accordo: rosso = nota che suona, chiaro = note dell'accordo (anche le ottave dell'arpeggio), scuro = tasti che non verranno suonati */
 function updMini(){
- const act=Object.keys(cnt).filter(m=>cnt[m]>0).map(Number);
- const ext=S.arp.on&&uiHarm.length?[uiHarm[0],uiHarm[uiHarm.length-1]+12*(S.arp.oct-1)]:uiHarm;
- const all=ext.concat(act);
- if(all.length){const lo=Math.min(...all),hi=Math.max(...all),st=Math.floor(lo/12)*12,oc=clamp(Math.ceil((hi-st+1)/12),2,3);
-  const fits=lo>=mkSt&&hi<=mkSt+12*mkOc,sig=uiHarm.join();
-  if(mkSt<0||!fits||(oc<mkOc&&sig!==mkSig)||(oc===mkOc&&st!==mkSt&&sig!==mkSig))buildMini(st,oc);mkSig=sig}
- else if(mkSt<0)buildMini(48,2);
- for(const m in mkEls)mkEls[m].classList.toggle('on',cnt[m]>0);
+ if(mkSt!==36||mkOc!==5)buildMini(36,5);
+ const will=new Set();if(uiHarm.length){const oc=S.arp.on?Math.max(1,S.arp.oct||1):1;uiHarm.forEach(m=>{for(let o=0;o<oc;o++)will.add(m+12*o)})}
+ const any=will.size>0||Object.keys(cnt).some(m=>cnt[m]>0);
+ for(const m in mkEls){const el=mkEls[m],on=cnt[m]>0;el.classList.toggle('on',on);el.classList.toggle('dim',any&&!on&&!will.has(+m))}
 }
 function frame(){try{tlHead()}catch(e){}if(dirty){dirty=false;renderSounding();updMini()}if(rollDirty){rollDirty=false;drawRoll()}requestAnimationFrame(frame)}
 /* ---------- TONALITÀ E COLORI DEGLI ACCORDI ---------- */
