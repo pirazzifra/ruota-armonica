@@ -314,6 +314,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #adsrG,#fenvG{width:100%;height:70px;display:block;margin-top:6px}
 #ask{position:fixed;left:50%;bottom:16px;transform:translateX(-50%) translateY(140px);z-index:45;display:flex;align-items:center;gap:8px;background:#1f2228;border:1px solid #2f333b;border-radius:14px;padding:8px 8px 8px 12px;box-shadow:0 12px 40px #000a;transition:.2s;width:max-content;max-width:94vw}
 #ask.on{transform:translateX(-50%) translateY(0)}
+#ask.anch{bottom:auto;transform:none;opacity:0;pointer-events:none;transition:opacity .12s}#ask.anch.on{opacity:1;pointer-events:auto;transform:none}
 #ask .q{font-size:14px;color:var(--ink)}#ask .tile{flex:none}#ask button{flex:none}
 #ask button{min-height:40px}
 #tuner{position:fixed;right:8px;top:64px;z-index:35;width:min(360px,calc(100vw - 16px));background:var(--p2);border:1px solid #2f333b;border-radius:14px;padding:10px 12px 12px;box-shadow:0 18px 50px #000a;display:none}
@@ -462,6 +463,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 @media(pointer:coarse){.blk .hdl{width:22px}.blk .hdl::after{width:3px;opacity:.6}}
 .blk.sel{box-shadow:inset 0 0 0 2px #fff;z-index:2}
 .blk.now{box-shadow:inset 0 0 0 2px #fff,0 0 14px 2px var(--c);z-index:3}
+.blk.gapb{background:transparent!important;border:1px dashed transparent;box-shadow:none}.blk.gapb:hover,.blk.gapb.sel{border-color:#ffffff40;background:repeating-linear-gradient(135deg,#ffffff08 0 6px,transparent 6px 12px)!important}
 .blk.emp{background:repeating-linear-gradient(135deg,#ffffff12 0 6px,transparent 6px 12px)!important;border:1.5px dashed #8f95a1;color:var(--ink)}
 .blk.edc{box-shadow:inset 0 0 0 2px #fff,0 0 10px 1px #fff8;z-index:3}
 .blk.prov{outline:2px dashed #fff;outline-offset:-2px;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px)!important;z-index:3}
@@ -859,7 +861,7 @@ const saveNow=()=>{if(!saveT)return;clearTimeout(saveT);saveT=null;try{localStor
 window.addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1900)};
 const notesOf=c=>TYPES[c.t].iv.map(i=>48+c.r+i);
-const nameOf=c=>c.empty?'?':IT[c.r]+TYPES[c.t].s;
+const nameOf=c=>c.gap?'·':c.empty?'?':IT[c.r]+TYPES[c.t].s;
 const itOf=c=>IT[c.r]+' '+TYPES[c.t].it;
 const same=(a,b)=>a&&b&&a.r===b.r&&a.t===b.t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -974,7 +976,7 @@ function buildMini(st,oc){
 /* tastiera grande: 61 tasti fissi (Do2–Do7). Mentre suona un accordo: rosso = nota che suona, chiaro = note dell'accordo (anche le ottave dell'arpeggio), scuro = tasti che non verranno suonati */
 function updMini(){
  if(mkSt!==36||mkOc!==5)buildMini(36,5);
- const will=new Set();if(uiHarm.length){const oc=S.arp.on?Math.max(1,S.arp.oct||1):1;uiHarm.forEach(m=>{for(let o=0;o<oc;o++)will.add(m+12*o)})}
+ const will=new Set();if(uiHarm.length){const oc=(S.arp.on||PV.arp)?Math.max(1,S.arp.oct||1):1;uiHarm.forEach(m=>{for(let o=0;o<oc;o++)will.add(m+12*o)})}
  const any=will.size>0||Object.keys(cnt).some(m=>cnt[m]>0);
  for(const m in mkEls){const el=mkEls[m],on=cnt[m]>0;el.classList.toggle('on',on);el.classList.toggle('dim',any&&!on&&!will.has(+m));el.classList.toggle('inc',!on&&will.has(+m))}
 }
@@ -1103,8 +1105,10 @@ function lpStart(e,getC,el){lpCancel();lpFired=false;lpXY=[e.clientX,e.clientY];
  lpT=setTimeout(()=>{lpT=null;const c=getC();if(!c)return;lpReady=null;lpFired=true;askAdd({r:c.r,t:c.t,ring:c.ring});
   if(lpEl){lpEl.classList.remove('lp');lpEl.classList.add('lpok');const x=lpEl;setTimeout(()=>x.classList.remove('lpok'),500)}},LP_MS)}
 let askC=null,askT=null;
-function askAdd(c){askC={r:c.r,t:c.t,ring:c.ring};const el=$('ask');el.querySelector('b').textContent=nameOf(c);el.querySelector('.tile').setAttribute('style',tileSt(c));el.querySelector('.tile').textContent=nameOf(c);
- el.classList.add('on');clearTimeout(askT);askT=setTimeout(askClose,6000)}
+function askAdd(c){askC={r:c.r,t:c.t,ring:c.ring};const el=$('ask');el.classList.add('anch');el.querySelector('b').textContent=nameOf(c);el.querySelector('.tile').setAttribute('style',tileSt(c));el.querySelector('.tile').textContent=nameOf(c);
+ el.querySelector('[data-act=askYes]').textContent='Aggiungi ⏎';el.classList.add('on');{const p=lpXY||[innerWidth/2,innerHeight/2],w=el.offsetWidth,h=el.offsetHeight;el.style.left=clamp(p[0]-w/2,8,innerWidth-w-8)+'px';el.style.top=(p[1]-h-22>8?p[1]-h-22:Math.min(innerHeight-h-8,p[1]+28))+'px'}
+ clearTimeout(askT);askT=setTimeout(askClose,8000)}
+window.addEventListener('keydown',e=>{if(!askC)return;if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();ACT.askYes()}else if(e.key==='Escape'){e.preventDefault();askClose()}},true);
 function askClose(){$('ask').classList.remove('on');askC=null;clearTimeout(askT)}
 function lpCancel(){if(lpT){clearTimeout(lpT);lpT=null}if(lpEl){lpEl.classList.remove('lp');lpEl=null}}
 document.addEventListener('pointerup',()=>{const r=lpReady;lpReady=null;lpCancel();if(r){lpFired=true;setTimeout(()=>askAdd(r),30)}},true);
@@ -1139,10 +1143,11 @@ function renderTypes(c){const t=c?c.t:'maj',b=x=>`<button class="chip${x===t?' o
 let last=null,held=[],pressT=0,latch=null,pulse=null,pressing=0;
 function pushHist(c){S.hist=S.hist.filter(x=>!same(x,c));S.hist.unshift({r:c.r,t:c.t,ring:c.ring});S.hist.length=Math.min(S.hist.length,8);renderStrips();save()}
 let chordColl=0,PV={tok:0};
-function pvStop(){PV.tok++}
+function pvStop(){PV.tok++;PV.arp=false}
 /* anteprima di un accordo della catena: arpeggio se l'accordo è salvato in arp, insieme altrimenti; non tocca Arp/Loop in alto */
 function chordPreview(c){initAudio();pvStop();const tok=PV.tok,ns=c.ns||[],t0=nowT()+.02,dur=Math.min(bOf(c),8)*60/S.bpm;if(!ns.length)return;
- if(!(c.arp&&c.arp.on)){strumPlay(ns,t0,Math.max(.6,dur*.95),1);return}
+ uiHarm=ns;dirty=true;try{paintWheel()}catch(e){}schedUI(t0+dur,()=>{if(tok===PV.tok&&!chain.on&&!latch&&!pulse&&!playing&&!pressing&&uiHarm===ns){uiHarm=[];dirty=true;try{paintWheel()}catch(e){}}});
+ PV.arp=!!(c.arp&&c.arp.on);if(!PV.arp){strumPlay(ns,t0,Math.max(.6,dur*.95),1);return}
  chokeAt(t0);const sd=(S.arp.rate||6)*tickD(),N=Math.max(1,Math.floor(dur/sd+.001));let k=0;RT.sig='';
  const run=()=>{if(tok!==PV.tok)return;const now=nowT();while(k<N&&t0+k*sd<now+.12){const m0=S.arp.mode;S.arp.mode=c.arp.mode||m0;try{arpStep(ns,t0+k*sd,sd,k)}finally{S.arp.mode=m0}k++}if(k<N)setTimeout(run,40)};run()}
 function strumPlay(ns,t,dur,vel=1){const st=(S.vc.strum||0)/1000;chokeAt(t);chordColl++;try{ns.forEach((m,q)=>playNote(m,t+q*st,Math.max(.05,dur-q*st*.5),vel))}finally{chordColl--}}
@@ -1395,6 +1400,13 @@ const rowB=()=>4*(S.meter||4);
 function chStarts(L){const s=[];let t=0;L.forEach(c=>{s.push(t);t+=bOf(c)});return{s,T:t}}
 const chTot=L=>L.reduce((a,c)=>a+bOf(c),0);
 const mkEmpty=b=>({r:0,t:'maj',ring:'M',ns:[],empty:true,b:b||S.chainBeats||4});
+const mkGap=b=>({r:0,t:'maj',ring:'M',ns:[],empty:true,gap:true,b});
+/* durata di un accordo in catena: accorciandolo resta uno spazio vuoto (pausa) e gli accordi dopo non si spostano; allungandolo prima si mangia lo spazio, poi spinge avanti */
+function chainSetDur(L,i,nb){const c=L[i];if(!c)return;nb=clamp(Math.round(nb),1,64);const d=nb-bOf(c);if(!d)return;c.b=nb;const nx=L[i+1];
+ if(d<0){if(i<L.length-1){if(nx&&nx.gap)nx.b+=-d;else L.splice(i+1,0,mkGap(-d))}}
+ else if(nx&&nx.gap){const t=Math.min(d,nx.b);nx.b-=t;if(nx.b<=0)L.splice(i+1,1)}
+ for(let k=L.length-1;k>=0&&L[k].gap;k--)L.pop();
+ for(let k=L.length-2;k>=0;k--)if(L[k].gap&&L[k+1].gap){L[k].b+=L[k+1].b;L.splice(k+1,1)}}
 function chainAdd(c){if(!c){toast('Suona prima un accordo');return}
  if(!ED.on&&chNav>=0&&S.chain[chNav]&&S.chain[chNav].empty){chainSnapPush();const it={r:c.r,t:c.t,ring:c.ring,ns:voiced(c,false),...playSet(),b:S.chain[chNav].b};S.chain[chNav]=it;save();renderChain();renderSug();toast('? riempito: '+nameOf(c));return}
  chainSnapPush();const ns=voiced(c,false),b=S.chainBeats||4;S.chain.push({r:c.r,t:c.t,ring:c.ring,ns,...playSet(),b});const wrote=rollAppend(ns,b);chainCur=-1;renderChains();if(S.chain.length>64)S.chain.shift();renderChain();save();toast(nameOf(c)+' aggiunto alla catena'+(wrote>=0?' e al piano roll (battuta '+(Math.floor(wrote/16)+1)+')':' · piano roll pieno: allunga la durata per scriverlo'))}
@@ -1404,7 +1416,7 @@ function playUI(){const b=$('playB');if(b)b.classList.toggle('live',!!(chain.on|
 function renderChain(){
  if(chNav>=S.chain.length)chNav=S.chain.length-1;
  const L=S.chain,T=chTot(L),M=S.meter||4;
- $('chainT').textContent=(L.length?L.length+' accordi · '+T+' battiti · '+(+(T/M).toFixed(2))+' battute':'')+(arpFlip?' · ⇄ Y: arpeggio/insieme invertiti':'');
+ $('chainT').textContent=(L.length?L.filter(c=>!c.gap).length+' accordi · '+T+' battiti · '+(+(T/M).toFixed(2))+' battute':'')+(arpFlip?' · ⇄ Y: arpeggio/insieme invertiti':'');
  $('beatsSeg').innerHTML=[1,2,4,8].map(v=>`<button class="${S.chainBeats===v?'on':''}" data-set="chainBeats" data-v="${v}">${v}</button>`).join('');
  const cp=$('chainPlayB');cp.textContent=chain.on?'■ Ferma':'▶ Catena';cp.classList.toggle('on',chain.on);cp.classList.toggle('live',chain.on);playUI();
  tlBarUI();
@@ -1421,11 +1433,11 @@ function renderTL(){const el=$('tl');if(!el)return;const V=tlView(),R=rowB(),M=S
  for(let r=0;r<rows;r++){const r0=r*R;let ru='',tk='';
   for(let b=0;b<R;b++){const x=(b/R*100).toFixed(3),bar=b%M===0;ru+=`<i class="${bar?'bar':''}" style="left:${x}%"></i>`+(bar?`<span style="left:${x}%">${r*4+b/M+1}</span>`:'')}
   V.forEach((o,k)=>{const s0=st.s[k],e0=s0+bOf(o.c);if(e0<=r0||s0>=r0+R)return;const a=Math.max(s0,r0),z=Math.min(e0,r0+R),c=o.c;
-   let cls=' g';if(c.empty)cls+=' emp';if(z-a<=1)cls+=' n1';if(s0<r0)cls+=' cl';if(e0>r0+R)cls+=' cr';
+   let cls=' g';if(c.gap)cls+=' gapb';else if(c.empty)cls+=' emp';if(z-a<=1)cls+=' n1';if(s0<r0)cls+=' cl';if(e0>r0+R)cls+=' cr';
    if(o.p)cls+=' prov';else if(ED.on&&!ED.prov&&ED.cur===2*o.i+1)cls+=' edc';
    if(!ED.on&&k===chNav)cls+=' sel';if(chain.on&&k===chain.i)cls+=' now';if(CED.on&&!o.p&&o.i===CED.i)cls+=' cedOn';if(tlDrag&&tlDrag.mode==='mv'&&tlDrag.on&&tlDrag.k===k)cls+=' drg';
    const first=s0>=r0,lastSeg=e0<=r0+R;
-   tk+=`<div class="blk${cls}" style="left:${((a-r0)/R*100).toFixed(3)}%;width:${((z-a)/R*100).toFixed(3)}%;${c.empty?'':tileSt(c)}" data-act="tlk" data-k="${k}" data-i="${o.i}" title="${nameOf(c)} · ${bOf(c)} battiti">${first?`<div class="nm">${nameOf(c)}</div><div class="ro">${o.p?'provvisorio':roman(c)} · ${bOf(c)}${c.arp&&c.arp.on&&!c.empty?' · arp':''}</div>`:`<div class="nm" style="opacity:.5">${nameOf(c)}</div>`}${lastSeg?`<span class="hdl" data-k="${k}"></span>`:''}</div>`});
+   tk+=`<div class="blk${cls}" style="left:${((a-r0)/R*100).toFixed(3)}%;width:${((z-a)/R*100).toFixed(3)}%;${c.empty?'':tileSt(c)}" data-act="tlk" data-k="${k}" data-i="${o.i}" title="${c.gap?'Spazio vuoto: doppio clic o clic a due dita = accordo “?” da riempire':nameOf(c)+' · '+bOf(c)+' battiti'}">${c.gap?'':first?`<div class="nm">${nameOf(c)}</div><div class="ro">${o.p?'provvisorio':roman(c)} · ${bOf(c)}${c.arp&&c.arp.on&&!c.empty?' · arp':''}</div>`:`<div class="nm" style="opacity:.5">${nameOf(c)}</div>`}${lastSeg&&!c.gap?`<span class="hdl" data-k="${k}"></span>`:''}</div>`});
   if(insAt>=r0&&(insAt<r0+R||(insAt===r0+R&&r===rows-1)))tk+=`<div class="insb" style="left:${((insAt-r0)/R*100).toFixed(3)}%"></div>`;
   h+=`<div class="tlr" data-r="${r}"><div class="ru" data-r="${r}" title="Tocca o trascina: la catena parte da qui">${ru}</div><div class="trk">${tk}</div><div class="ph"></div></div>`}
  el.innerHTML=h;tlSt={V,st,T,R,rows};tlHead()}
@@ -1436,11 +1448,11 @@ function tlHead(){const el=$('tl');if(!el||!tlSt)return;let b=-1;
 function tlBeat(x,y){const rows=[...$('tl').querySelectorAll('.tlr')];if(!rows.length)return 0;let r=rows.findIndex(e=>y<e.getBoundingClientRect().bottom+5);if(r<0)r=rows.length-1;const tr=rows[r].querySelector('.trk').getBoundingClientRect();return r*rowB()+clamp((x-tr.left)/tr.width,0,1)*rowB()}
 {const el=$('tl');
  el.addEventListener('pointerdown',e=>{if(e.button>0||!tlSt)return;const hd=e.target.closest('.hdl'),ru=e.target.closest('.ru'),bk=e.target.closest('.blk');
-  if(hd){e.preventDefault();e.stopPropagation();const k=+hd.dataset.k,o=tlSt.V[k];if(!o)return;if(!o.p)chainSnapPush();tlDrag={mode:'rs',k,obj:o.c,s:tlSt.st.s[k],real:!o.p,id:e.pointerId,moved:false};return}
+  if(hd){e.preventDefault();e.stopPropagation();const k=+hd.dataset.k,o=tlSt.V[k];if(!o)return;if(!o.p)chainSnapPush();tlDrag={mode:'rs',k,obj:o.c,s:tlSt.st.s[k],real:!o.p,id:e.pointerId,moved:false,i:o.i,base:(!o.p&&!ED.on)?S.chain.map(chainSnap):null,b0:bOf(o.c)};return}
   if(ru){e.preventDefault();const b=Math.floor(tlBeat(e.clientX,e.clientY));tlDrag={mode:'ru',b,id:e.pointerId};chainFrom(b);return}
   if(bk&&!ED.on)tlDrag={mode:'mv',k:+bk.dataset.k,x:e.clientX,y:e.clientY,on:false,id:e.pointerId}});
  window.addEventListener('pointermove',e=>{const d=tlDrag;if(!d||e.pointerId!==d.id)return;
-  if(d.mode==='rs'){e.preventDefault();const nb=clamp(Math.round(tlBeat(e.clientX,e.clientY)-d.s),1,64);if(nb!==bOf(d.obj)){d.obj.b=nb;d.moved=true;renderChain();toast(nameOf(d.obj)+': '+nb+(nb===1?' battito':' battiti'))}return}
+  if(d.mode==='rs'){e.preventDefault();const nb=clamp(Math.round(tlBeat(e.clientX,e.clientY)-d.s),1,64);if(nb!==d.cur){d.cur=nb;if(d.base){const L=d.base.map(chainSnap);chainSetDur(L,d.i,nb);S.chain=L;d.obj=L[d.i]}else d.obj.b=nb;d.moved=nb!==d.b0;renderChain();toast(nameOf(d.obj)+': '+nb+(nb===1?' battito':' battiti'))}return}
   if(d.mode==='ru'){const b=Math.floor(tlBeat(e.clientX,e.clientY));if(b!==d.b){d.b=b;chainFrom(b)}return}
   if(d.mode==='mv'){if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;d.on=true;const c=S.chain[d.k];if(!c){tlDrag=null;return}const g=document.createElement('div');g.className='tlg';g.setAttribute('style',c.empty?'background:#2a2e36;color:#fff':tileSt(c));g.textContent=nameOf(c);document.body.appendChild(g);d.g=g;renderTL()}
    e.preventDefault();d.g.style.left=(e.clientX+10)+'px';d.g.style.top=(e.clientY-16)+'px';const b=tlBeat(e.clientX,e.clientY),st=chStarts(S.chain);let t=st.s.findIndex((s0,j)=>b>=s0&&b<s0+bOf(S.chain[j]));if(t<0)t=S.chain.length-1;d.t=t;
@@ -1454,7 +1466,7 @@ function tlBeat(x,y){const rows=[...$('tl').querySelectorAll('.tlr')];if(!rows.l
 let DRG=null;
 function dragChordOf(t){const g=t.closest('#wheel g[data-k]');if(g){const sg=WSEG[+g.dataset.k];return sg?segChord(sg):null}const sc=t.closest('#sug .sc');if(sc&&!t.closest('.ad')){const o=sugList[+sc.dataset.i];return o?o.c:null}const h=t.closest('#histS .hc2');if(h&&!t.closest('.ad'))return S.hist[+h.dataset.i]||null;return null}
 function tlDropAt(x,y){const box=$('tl');if(!box)return null;const r=box.getBoundingClientRect();if(x<r.left-20||x>r.right+20||y<r.top-30||y>r.bottom+40)return null;
- const el=document.elementFromPoint(x,y),bk=el&&el.closest&&el.closest('#tl .blk');if(bk){const i=+bk.dataset.i;if(i<0)return null;const c=S.chain[i];if(c&&c.empty)return{t:'fill',i,el:bk};const br=bk.getBoundingClientRect(),after=x>br.left+br.width/2;return{t:'ins',i:after?i+1:i,el:bk,side:after?'R':'L'}}return{t:'end'}}
+ const el=document.elementFromPoint(x,y),bk=el&&el.closest&&el.closest('#tl .blk');if(bk){const i=+bk.dataset.i;if(i<0)return null;const c=S.chain[i];if(c&&c.empty)return{t:'fill',i,el:bk};/* anche gli spazi */const br=bk.getBoundingClientRect(),after=x>br.left+br.width/2;return{t:'ins',i:after?i+1:i,el:bk,side:after?'R':'L'}}return{t:'end'}}
 function dragMark(d){document.querySelectorAll('#tl .dropT,#tl .dropL,#tl .dropR').forEach(e=>e.classList.remove('dropT','dropL','dropR'));const tl=$('tl');if(tl)tl.classList.toggle('dropEnd',!!(d&&d.t==='end'));if(d&&d.el)d.el.classList.add(d.t==='fill'?'dropT':'drop'+d.side)}
 document.addEventListener('pointerdown',e=>{if(e.button>0||e.pointerType==='touch')return;const c=dragChordOf(e.target);if(!c||c.t==='note')return;DRG={c,x:e.clientX,y:e.clientY,id:e.pointerId,on:false}},true);
 window.addEventListener('pointermove',e=>{const d=DRG;if(!d||e.pointerId!==d.id)return;
@@ -1465,6 +1477,8 @@ window.addEventListener('pointerup',e=>{const d=DRG;if(!d||e.pointerId!==d.id)re
  const it={r:d.c.r,t:d.c.t,ring:d.c.ring,ns:voiced(d.c,false),...playSet(),b:S.chainBeats||4};
  if(p.t==='fill'){chainPut(it,p.i,true);toast('? riempito: '+nameOf(it))}else if(p.t==='ins'){chainPut(it,p.i);toast(nameOf(it)+' inserito in posizione '+(p.i+1))}else{chainPut(it,S.chain.length);toast(nameOf(it)+' aggiunto in fondo alla catena')}},true);
 window.addEventListener('pointercancel',()=>{if(DRG&&DRG.g)DRG.g.remove();DRG=null;document.body.classList.remove('dragC');dragMark(null)});
+function gapFill(i){const c=S.chain[i];if(!c||!c.gap)return;chainSnapPush();delete c.gap;chNav=i;save();renderChain();renderSug();toast('“?” inserito nello spazio: riempilo con un seguito, la ruota o trascinando un accordo')}
+{const el=$('tl');const f=e=>{const g=e.target.closest('.blk.gapb');if(!g)return;e.preventDefault();e.stopPropagation();gapFill(+g.dataset.i)};el.addEventListener('contextmenu',f);el.addEventListener('dblclick',f)}
 /* barra sotto la timeline: l'accordo scelto (bordo bianco) */
 function tlSelR(){const el=$('tlSel');if(!el)return;const c=!ED.on&&chNav>=0?S.chain[chNav]:null;if(!c){el.innerHTML='';return}
  el.innerHTML=`<span class="tile" style="${c.empty?'background:#2a2e36;color:#fff':tileSt(c)}">${chNav+1} · ${nameOf(c)}</span><span class="cnt" title="Durata"><button data-act="selB" data-i="-1" aria-label="Più corto">−</button><b>${bOf(c)}</b><button data-act="selB" data-i="1" aria-label="Più lungo">+</button></span><small>battiti</small>`+
@@ -1524,7 +1538,7 @@ function edShow(){renderChain();const el=document.querySelector('#tl .edc,#tl .i
 /* salto di riga nella timeline: l'accordo che sta sotto/sopra nella stessa colonna */
 function tlRowJump(L,i,d){const st=chStarts(L),R=rowB(),x=(st.s[i]||0)+d*R;if(x<0||x>=st.T)return i;const j=st.s.findIndex((s0,k)=>x>=s0&&x<s0+bOf(L[k]));return j<0?i:j}
 function edDur(d){if(!ED.on)return;let o=null;if(ED.prov&&ED.pi)o=ED.pi;else{const p=edPos();if(!p.ins)o=S.chain[p.pos]}if(!o){toast('Metti il cursore su un accordo');return}
- const nb=clamp(bOf(o)+d,1,64);if(nb===bOf(o)){toast('Durata minima 1 battito');return}if(o!==ED.pi)chainSnapPush();o.b=nb;save();renderChain();toast(nameOf(o)+': '+nb+(nb===1?' battito':' battiti'))}
+ const nb=clamp(bOf(o)+d,1,64);if(nb===bOf(o)){toast('Durata minima 1 battito');return}if(o!==ED.pi){chainSnapPush();chainSetDur(S.chain,S.chain.indexOf(o),nb)}else o.b=nb;save();renderChain();toast(nameOf(o)+': '+nb+(nb===1?' battito':' battiti'))}
 function edEmpty(){if(!ED.on)return;const p=edPos();edDrop();const pos=p.ins?p.pos:p.pos+1;chainSnapPush();S.chain.splice(pos,0,mkEmpty());ED.cur=2*pos+1;ED.altFor=-1;save();renderSug();edShow();toast('“?” vuoto inserito: '+PL('RB')+' o la ruota per riempirlo, '+PL('B')+' per tenerlo')}
 function edSetProv(c,info){const p=edPos();ED.prov=p;ED.pi=edItem(c,p.ins?null:S.chain[p.pos]);last=ED.pi;ED.seen=last;show(ED.pi,ED.pi.ns,false);renderSug();paintWheel();edShow();
  toast((p.ins?'Provvisorio: ':'Al posto di '+nameOf(S.chain[p.pos])+': ')+nameOf(c)+(info?' · '+info:''))}
@@ -1574,7 +1588,7 @@ const cedArp=c=>c.arp||(c.arp={on:false,mode:S.arp.mode});
 const CEDR=[
  {l:'Nota',v:c=>IT[c.r],d:(c,d)=>{c.r=(c.r+d+12)%12}},
  {l:'Tipo',v:c=>TYPES[c.t].it,d:(c,d)=>{const i=CTK.indexOf(c.t);c.t=CTK[(i+d+CTK.length)%CTK.length];c.ring=MINQ(c.t)?'m':'M';c.inv=(c.inv||0)%cedN(c)}},
- {l:'Durata',v:c=>bOf(c)+(bOf(c)===1?' battito':' battiti'),d:(c,d)=>{c.b=clamp(bOf(c)+d,1,64)}},
+ {l:'Durata',v:c=>bOf(c)+(bOf(c)===1?' battito':' battiti'),d:(c,d)=>{const i=S.chain.indexOf(c);if(i>=0)chainSetDur(S.chain,i,bOf(c)+d);else c.b=clamp(bOf(c)+d,1,64)}},
  {l:'Note',v:c=>String(cedN(c)),d:(c,d)=>{const base=TYPES[c.t==='note'?'maj':c.t].iv.length;c.nAdj=clamp(cedN(c)+d,2,7)-base;c.inv=(c.inv||0)%cedN(c)}},
  {l:'Rivolto',v:c=>(c.inv||0)?(c.inv+'° rivolto'):'fondamentale',d:(c,d)=>{const n=cedN(c);c.inv=((c.inv||0)+d+n)%n}},
  {l:'Ottava',v:c=>{const o=c.oct||0;return o>0?'+'+o:String(o)},d:(c,d)=>{c.oct=clamp((c.oct||0)+d,-2,2)}},
@@ -2809,7 +2823,7 @@ const ACT={
  chainPlay:()=>chain.on?chainStop():chainPlay(),chainWrite:chainWrite,
  edTg:edToggle,edEmp:edEmpty,edDu:i=>edDur(i),
  tlk:i=>{if(tlNoClick||!tlSt)return;const o=tlSt.V[i];if(!o)return;if(ED.on){edGo(o.p?-1:2*o.i+1);return}const c=S.chain[i];chNav=i;if(!c.empty){last=c;chordPreview(c);show(c,c.ns,false)}else toast('“?” scelto: + su un seguito per riempirlo');renderSug();renderChain();if(CED.on){CED.i=i;cedRender()}},
- selB:d=>{const c=S.chain[chNav];if(!c)return;const nb=clamp(bOf(c)+d,1,64);if(nb===bOf(c))return;chainSnapPush();c.b=nb;save();renderChain()},
+ selB:d=>{const c=S.chain[chNav];if(!c)return;const nb=clamp(bOf(c)+d,1,64);if(nb===bOf(c))return;chainSnapPush();if(c.gap)c.b=nb;else chainSetDur(S.chain,chNav,nb);save();renderChain()},
  selN:d=>ACT.slotn(chNav,{dataset:{d}}),selArp:i=>{const c=S.chain[chNav];if(!c||c.empty)return;const on=!!+i;if(!!(c.arp&&c.arp.on)===on)return;chainSnapPush();c.arp={...(c.arp||{mode:S.arp.mode}),on};if(chain.on&&chain.i===chNav){chainApply(c);if(on){latch=c.ns;RT.sig=''}}save();renderChain();toast(nameOf(c)+(on?': in catena suona in arpeggio':': in catena suona tutto insieme'))},
  selX:()=>{chNav=-1;renderChain();renderSug()},cedOpen:()=>{if(CED.on)cedToggle();else cedToggle()},
  choke:()=>{S.choke=!S.choke;save();chokeUI();toast(S.choke?'Choke acceso: ogni accordo nuovo ferma subito quello prima':'Choke spento: gli accordi possono sovrapporsi')},
