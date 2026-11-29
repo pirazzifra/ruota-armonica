@@ -108,6 +108,14 @@ details.more[open] .ml{display:none}details.more:not([open]) .ll{display:none}
 @keyframes nowp{from{box-shadow:0 0 0 2px #fff,0 0 10px 2px var(--c)}to{box-shadow:0 0 0 2px #fff,0 0 26px 8px var(--c)}}
 .slot.now::after{content:"";position:absolute;left:11px;bottom:9px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff,0 0 12px 4px var(--c)}
 .slot.nav{outline:2px dashed var(--selc);outline-offset:4px}
+.slot.edc{outline:2px solid #fff;outline-offset:3px;z-index:2}
+.slot.prov{outline:2px dashed #fff;outline-offset:3px;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 6px,transparent 6px 12px)!important}
+.slot.insB::before,.slot.insA::before{content:"";position:absolute;top:2px;bottom:2px;width:4px;border-radius:2px;background:#fff}
+.slot.insB::before{left:-6px}.slot.insA::before{right:-6px}
+#edBar{margin:0 0 10px;padding:8px 10px;border:1px solid #ffffff30;border-radius:10px}
+#edBar .edT{font-size:13px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.edS{font-size:12px;padding:2px 8px;border-radius:6px;background:#ffffff14;color:var(--mu)}.edS.ok{color:#6fd08c;background:#6fd08c22}.edS.wa{color:#f0b35a;background:#f0b35a22}
+#edB.on{background:#fff;color:#000}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
 .pk{flex:none;display:flex;align-items:stretch;border-radius:8px;overflow:hidden}
 .pk b{display:flex;align-items:center;padding:6px 11px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -403,7 +411,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <div id="cMood"></div>
   <div id="chainBox">
   <div class="lbl" style="margin-top:14px">Catena <small id="chainT"></small></div>
-  <div class="chips" style="margin-bottom:10px"><button class="pri" data-act="chainPlay" id="chainPlayB">▶ Catena</button><span class="lab" style="margin:0 4px 0 8px;align-self:center">Battiti</span><span class="seg" id="beatsSeg"></span><button data-act="chainWrite">Riscrivi nel piano roll</button><button data-act="chainClr">Svuota</button></div>
+  <div class="chips" style="margin-bottom:10px"><button class="pri" data-act="chainPlay" id="chainPlayB">▶ Catena</button><button data-act="edTg" id="edB">✎ Modifica</button><span class="lab" style="margin:0 4px 0 8px;align-self:center">Battiti</span><span class="seg" id="beatsSeg"></span><button data-act="chainWrite">Riscrivi nel piano roll</button><button data-act="chainClr">Svuota</button></div>
   <div class="slots" id="slots"></div>
   <div id="savedBox">
   <div class="csave"><input id="cName" maxlength="40" placeholder="Nome della catena" aria-label="Nome della catena"><button class="fill" data-act="chainSave">Salva catena</button></div>
@@ -636,6 +644,7 @@ function defState(){
   notes:[],lib:[],hist:[],noDemo:1};
 }
 let S;try{S=JSON.parse(localStorage.getItem('ruota-armonica-v3'))}catch(e){}
+var ED={on:false,cur:1,prov:null,pi:null,ai:-1,alts:[],altFor:-1,seen:null};
 if(!S||S.v!==3)S=defState();
 const fcHz=v=>20*1000**(v/1000);const LV=new Set();
 if(!S.flt)S.flt={on:true,t:'lowpass',fc:1000,q:1,amt:0,a:.01,d:.4,s:.6,r:.4};
@@ -1161,6 +1170,7 @@ function renderChain(){
  $('chainT').textContent=(S.chain.length?'· '+S.chain.length+' accordi · '+S.chainBeats+' battiti ciascuno':'')+(arpFlip?' · ⇄ Y: arpeggio/insieme invertiti':'');
  $('beatsSeg').innerHTML=[1,2,4,8].map(v=>`<button class="${S.chainBeats===v?'on':''}" data-set="chainBeats" data-v="${v}">${v}</button>`).join('');
  $('chainPlayB').textContent=chain.on?'■ Ferma':'▶ Catena';
+ if(ED.on){edRender();return}edBarR();
  $('slots').innerHTML=S.chain.length?S.chain.map((c,i)=>{const sel=same(c,last)&&!chain.on;return `<div class="slot g${chain.on&&i===chain.i?' now':''}${i===chNav?' nav':''}" style="${tileSt(c,sel)}" data-act="slot" data-i="${i}"><div><div class="ro">${i+1} · ${roman(c)}${c.arp?(c.arp.on?' · arp '+((MODES.find(m=>m[0]===c.arp.mode)||[0,''])[1]):' · '+((VCM.find(v=>v[0]===c.vc)||[0,''])[1])):''}</div><div class="nm">${nameOf(c)}</div></div><div class="cnt"><span class="nsel"><span class="nb" data-act="slotn" data-i="${i}" data-d="-1" aria-label="Meno note">−</span><b>${c.ns.length}</b><span class="nb" data-act="slotn" data-i="${i}" data-d="1" aria-label="Più note">+</span></span><small>note</small></div><span class="dup" data-act="slotdup" data-i="${i}" aria-label="Duplica" title="Duplica">⧉</span><span class="x" data-act="slotx" data-i="${i}" aria-label="Togli" title="Togli">✕</span></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Vuota: tieni premuto un accordo (sulla ruota, nei seguiti o negli ultimi suonati) oppure tocca “+ Catena”.</div>'}
 let slotDragged=false;
 {const box=$('slots');let dd=null;
@@ -1177,7 +1187,7 @@ function chainPlay(){if(!S.chain.length){toast('La catena è vuota');return}if(p
 function chainStop(){extWas=null;if(!chain.on)return;chain.on=false;latch=null;stopClockIfIdle();renderChain()}
 function chainTick(k,t){
  const per=PPQ*S.chainBeats;if(chain.k0==null)chain.k0=k;const rel=k-chain.k0;if(rel%per!==0)return;
- const i=Math.floor(rel/per)%S.chain.length,c=S.chain[i];chain.i=i;chainApply(c);const ns=c.ns;
+ const CL=edList(),i=Math.floor(rel/per)%CL.length,c=CL[i];chain.i=i;chainApply(c);const ns=c.ns;
  if(S.arp.on){latch=ns;RT.sig=''}else{latch=null;strumPlay(ns,t,per*tickD()*.95,.95)}
  schedUI(t,()=>{show(c,ns,true);paintWheel();uiHarm=ns;dirty=true;renderChain();syncToggles();renderOct()})}
 /* impostazioni di ogni accordo della catena: arpeggio (on/off, figura), modalità accordo, rivolto, ottava, numero di note.
@@ -1188,7 +1198,7 @@ function playSet(){return{arp:{on:!!S.arp.on!==arpFlip,mode:S.arp.mode},vc:S.vc.
 function voicedWith(c){const sv={vc:S.vc.mode,inv:S.inv,oct:S.inOct,nAdj:S.nAdj,single:S.single};try{if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;S.single=false;return voiced(c,false)}finally{S.vc.mode=sv.vc;S.inv=sv.inv;S.inOct=sv.oct;S.nAdj=sv.nAdj;S.single=sv.single}}
 function chainApply(c){if(!c.arp)return;chainApplying=true;try{S.arp.on=!!c.arp.on!==arpFlip;if(c.arp.mode)S.arp.mode=c.arp.mode;if(c.vc)S.vc.mode=c.vc;S.inv=c.inv||0;S.inOct=c.oct||0;S.nAdj=c.nAdj||0;
  if(!!c.single!==!!S.single){S.single=!!c.single;schedUI(0,buildWheel)}}finally{chainApplying=false}}
-function chainCapture(){if(!chain.on||chainApplying)return;const c=S.chain[chain.i];if(!c)return;const p=playSet(),old={arp:c.arp,vc:c.vc,inv:c.inv,oct:c.oct,nAdj:c.nAdj,single:c.single};
+function chainCapture(){if(!chain.on||chainApplying)return;if(ED.on&&ED.prov)return;const c=S.chain[chain.i];if(!c)return;const p=playSet(),old={arp:c.arp,vc:c.vc,inv:c.inv,oct:c.oct,nAdj:c.nAdj,single:c.single};
  if(JSON.stringify(p)===JSON.stringify(old))return;const wasArp=!!(c.arp&&c.arp.on);Object.assign(c,p);c.ns=voiced(c,false);if(S.arp.on){latch=c.ns;uiHarm=c.ns;dirty=true}
  else if(wasArp){latch=null;const per=PPQ*S.chainBeats,left=per-((tick-(chain.k0||0))%per);initAudio();strumPlay(c.ns,nowT()+.01,Math.max(.25,left*tickD()*.95),.95)}renderChain()}
 function rollEnd(){return S.notes.reduce((m,n)=>Math.max(m,n.s+n.l),0)}
@@ -1196,6 +1206,65 @@ function rollAppend(ns){const s0=rollEnd(),L=S.chainBeats*4;if(s0>=S.steps)retur
 function chainWrite(){if(!S.chain.length){toast('La catena è vuota');return}pushUndo();S.notes=[];let s=0,n=0;const l=S.chainBeats*4;
  for(const c of S.chain){if(s>=S.steps)break;const L=Math.min(l,S.steps-s);c.ns.forEach(p=>S.notes.push({p,s,l:L}));s+=l;n++}
  S.cur=Math.min(s,S.steps-1);rollDirty=true;renderRollBar();save();toast('Piano roll riscritto con la catena: '+n+' accordi'+(n<S.chain.length?' (gli altri non ci stanno: allunga la durata)':'')+' · ↶ Annulla per tornare indietro')}
+
+/* ---------- MODIFICA CATENA (Back sul controller o ✎ Modifica) ----------
+   cursore: numeri dispari = accordo (sostituisci), pari = spazio prima/dopo (inserisci).
+   Il provvisorio non entra nella catena finché non si preme B (tieni). Y = ★ preferita, salvata anche in Catene salvate. */
+if(S.chainPref===undefined)S.chainPref=null;
+const edPos=()=>ED.cur%2?{ins:false,pos:(ED.cur-1)/2}:{ins:true,pos:ED.cur/2};
+function edItem(c,base){const o={...(base||playSet()),r:c.r,t:c.t,ring:c.ring};delete o.ns;o.ns=voicedWith(o);return o}
+function edView(){const v=S.chain.map((c,i)=>({c,i})),p=ED.prov;if(p&&ED.pi){if(p.ins)v.splice(p.pos,0,{c:ED.pi,p:1,i:p.pos});else v[p.pos]={c:ED.pi,p:1,i:p.pos}}return v}
+function edList(){return ED.on&&ED.prov&&ED.pi?edView().map(o=>o.c):S.chain}
+const edKey=L=>JSON.stringify(L.map(c=>[c.r,c.t,c.ring||0]));
+const edSame=()=>!!S.chainPref&&edKey(S.chain)===edKey(S.chainPref);
+const sugTab=c=>c.t==='dom7'||c.t==='nine'?SUGDOM:MINQ(c.t)?SUGMIN:SUGMAJ;
+function edAlts(){const{ins,pos}=edPos(),L=S.chain,prev=L[pos-1],next=ins?L[pos]:L[pos+1],curC=ins?null:L[pos];
+ const src=prev||curC||next||diat(1);let C=sugTab(src).map(([iv,t,d,n])=>({c:ch((src.r+iv)%12,t),d,n,fit:0}));
+ if(next)C.forEach(o=>{o.fit=sugTab(o.c).some(([iv,t])=>same(ch((o.c.r+iv)%12,t),next))?1:0});
+ C=C.filter(o=>!(curC&&same(o.c,curC)));C.sort((a,b)=>b.fit-a.fit||a.n-b.n);return C}
+function edPlay(c){if(!c)return;initAudio();strumPlay(c.ns,ctx.currentTime+.01,1.1);show(c,c.ns,false)}
+function edShow(){renderChain();const el=document.querySelector('#slots .edc,#slots .insB,#slots .insA');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function edSetProv(c,info){const p=edPos();ED.prov=p;ED.pi=edItem(c,p.ins?null:S.chain[p.pos]);last=ED.pi;ED.seen=last;edPlay(ED.pi);renderSug();paintWheel();edShow();
+ toast((p.ins?'Provvisorio: ':'Al posto di '+nameOf(S.chain[p.pos])+': ')+nameOf(c)+(info?' · '+info:''))}
+function edAlt(d){if(!ED.on)return;if(ED.altFor!==ED.cur||!ED.alts.length){ED.alts=edAlts();ED.ai=-1;ED.altFor=ED.cur}
+ if(!ED.alts.length)return;ED.ai=(ED.ai+d+ED.alts.length)%ED.alts.length;const a=ED.alts[ED.ai];edSetProv(a.c,(a.fit?'va bene anche col successivo · ':'')+a.d+' · '+(ED.ai+1)+'/'+ED.alts.length)}
+function edDrop(){if(!ED.prov)return false;ED.prov=null;ED.pi=null;return true}
+function edMove(d){const max=2*S.chain.length;if(edDrop())toast('Provvisorio scartato');ED.cur=clamp(ED.cur+d,0,max);ED.altFor=-1;edShow()}
+let edSA=0,edSR=0;
+function edStick(){if(learn||(typeof LRN!=='undefined'&&LRN.on)||rStickLearn())return;const x=ana.rx,y=ana.ry,ax=Math.abs(x)>Math.abs(y)?'x':'y',v=ax==='x'?x:y,n=performance.now();
+ if(Math.abs(v)<.35){edSA=0;return}if(Math.abs(v)<.6)return;const dir=(ax==='x'?1:10)*Math.sign(v);if(edSA===dir&&n-edSR<300)return;edSA=dir;edSR=n;
+ if(ax==='x')edMove(Math.sign(v));else{const cols=Math.max(1,getComputedStyle($('slots')).gridTemplateColumns.split(' ').length);edMove(Math.sign(v)*cols*2)}}
+function edCtx(){const v=edView();let k=v.findIndex(o=>o.p);if(k<0){const p=edPos();if(p.ins){toast('Scegli prima un accordo: '+PL('LB')+' / '+PL('RB')+' o la ruota');return}k=p.pos}
+ if(chain.on)chainStop();initAudio();const d=Math.max(.45,60/(S.bpm||110)*2),t0=ctx.currentTime+.02;
+ v.slice(Math.max(0,k-1),k+2).forEach((o,j)=>{const t=t0+j*d;strumPlay(o.c.ns,t,d*.95,.95);schedUI(t,()=>show(o.c,o.c.ns,false))});toast('Prima · questo · dopo')}
+function edOk(){if(!ED.prov||!ED.pi){toast('Niente di provvisorio da tenere');return}chainSnapPush();const p=ED.prov,it=ED.pi;if(p.ins)S.chain.splice(p.pos,0,it);else S.chain[p.pos]=it;
+ ED.cur=p.pos*2+1;edDrop();ED.altFor=-1;save();renderChain();toast('Tenuto: '+nameOf(it)+(edSame()?'':' · '+PL('Y')+' per salvarla come ★ preferita'))}
+function edNo(){toast(edDrop()?'Scartato':'Niente da scartare');ED.altFor=-1;renderChain()}
+function edPf(){if(ED.prov){toast('Prima tieni ('+PL('B')+') o scarta ('+PL('X')+') il provvisorio');return}if(!S.chain.length){toast('La catena è vuota');return}
+ S.chainPref=S.chain.map(chainSnap);const it={name:'',items:S.chain.map(chainSnap),beats:S.chainBeats,key:{...S.key},t:Date.now()};
+ if(chainCur>=0&&S.chains[chainCur]){it.name=S.chains[chainCur].name;S.chains[chainCur]=it}else{it.name=chainAuto(S.chain);S.chains.unshift(it);chainCur=0}
+ save();renderChains();renderChain();toast('★ Preferita salvata in “'+it.name+'”')}
+function edBk(){if(!S.chainPref){toast('Nessuna ★ preferita: premi '+PL('Y')+' per salvarla');return}if(edSame()&&!ED.prov){toast('Sei già sulla ★ preferita');return}
+ chainSnapPush();S.chain=S.chainPref.map(chainSnap);edDrop();ED.cur=clamp(ED.cur,0,2*S.chain.length);if(chain.on&&chain.i>=S.chain.length)chain.i=0;save();edShow();toast('↺ Tornato alla ★ preferita')}
+function edDel(){if(ED.prov){edNo();return}const p=edPos();if(p.ins){toast('Metti il cursore su un accordo');return}chainSnapPush();const c=S.chain.splice(p.pos,1)[0];if(chain.on&&!S.chain.length)chainStop();
+ ED.cur=clamp(ED.cur,0,2*S.chain.length);if(ED.cur%2===0&&S.chain.length)ED.cur=Math.max(1,ED.cur-1);save();edShow();toast('Tolto '+nameOf(c))}
+function edToggle(){if(ED.on){const had=edDrop();ED.on=false;renderChain();toast('Modifica chiusa'+(had?' · provvisorio scartato':''));return}
+ ED.on=true;ED.seen=last;ED.altFor=-1;const L=S.chain.length,k=chNav>=0?chNav:chain.on?chain.i:L-1;ED.cur=L?2*clamp(k,0,L-1)+1:0;chNav=-1;edShow();
+ toast('✎ Modifica: levetta destra per scegliere dove, '+PL('LB')+' / '+PL('RB')+' per le alternative')}
+function edGo(i){if(i<0){edPlay(ED.pi);return}edDrop();ED.cur=i;ED.altFor=-1;edPlay(S.chain[(i-1)/2]);renderChain()}
+function edBtn(i){if(i===8){edToggle();return}const f={0:edCtx,1:edOk,2:edNo,3:edPf,4:()=>edAlt(-1),5:()=>edAlt(1),11:edDel,13:edBk}[i];if(f)f()}
+function edWheel(){if(ED.on&&last&&last!==ED.seen){ED.seen=last;if(!ED.pi||!same(last,ED.pi))edSetProv(last,'dalla ruota')}}
+function edBarR(){let b=$('edBar');if(!b){b=document.createElement('div');b.id='edBar';$('slots').before(b)}const eB=$('edB');if(eB)eB.classList.toggle('on',ED.on);
+ if(!ED.on){b.innerHTML='';b.style.display='none';return}b.style.display='';
+ const st=S.chainPref?(edSame()&&!ED.prov?'<span class="edS ok">★ uguale alla preferita</span>':'<span class="edS wa">● modificata</span>'):'<span class="edS">nessuna ★ preferita</span>';
+ const B=[['edMv',-1,'‹'],['edMv',1,'›'],['edAlt',-1,PL('LB')+' alternativa'],['edAlt',1,PL('RB')+' alternativa'],['edCtx',0,PL('A')+' ascolta'],['edOk',0,PL('B')+' tieni'],['edNo',0,PL('X')+' scarta'],['edPf',0,PL('Y')+' ★ salva'],['edBk',0,'↓ torna alla ★'],['edTg',0,PL('Back')+' esci']];
+ b.innerHTML=`<div class="edT">✎ Modifica ${st}</div><div class="chips">${B.map(x=>`<button data-act="${x[0]}" data-i="${x[1]}">${x[2]}</button>`).join('')}</div>`}
+function edRender(){const v=edView(),n=S.chain.length,c2=ED.cur;let h='';
+ if(!v.length)h=`<div class="slot g insB" style="grid-column:1/-1;opacity:.7"><div><div class="nm">+</div><div class="ro">catena vuota: scegli un accordo con ${PL('LB')} / ${PL('RB')} o la ruota</div></div></div>`;
+ v.forEach((o,k)=>{const c=o.c,isP=!!o.p;let cls='';
+  if(isP)cls=' prov';else if(!ED.prov){if(c2===2*o.i+1)cls=' edc';else if(c2===2*o.i)cls=' insB';else if(c2===2*n&&o.i===n-1)cls=' insA'}
+  h+=`<div class="slot g${cls}${chain.on&&k===chain.i?' now':''}" style="${tileSt(c)}" data-act="edGo" data-i="${isP?-1:2*o.i+1}"><div><div class="ro">${k+1} · ${isP?'provvisorio':roman(c)}</div><div class="nm">${nameOf(c)}</div></div></div>`});
+ $('slots').innerHTML=h;edBarR()}
 
 /* ---------- IDEE (sketchbook) ---------- */
 const MOODS={'Emozione':['malinconico','nostalgico','triste','cupo','inquieto','teso','misterioso','sognante','sereno','dolce','romantico','caldo','luminoso','gioioso','euforico','epico','potente','aggressivo','ipnotico','meditativo','sospeso','freddo','vuoto','intimo','speranzoso','drammatico','giocoso','solenne'],
@@ -1262,12 +1331,12 @@ const chainAuto=items=>items.slice(0,5).map(nameOf).join(' – ')+(items.length>
 function chainSnap(c){return JSON.parse(JSON.stringify(c))}
 function chainSave(){if(!S.chain.length){toast('La catena è vuota: aggiungi qualche accordo');return}
  const name=($('cName').value||'').trim()||chainAuto(S.chain);
- const item={name,items:S.chain.map(chainSnap),beats:S.chainBeats,key:{...S.key},t:Date.now()};
+ const item={name,items:S.chain.map(chainSnap),beats:S.chainBeats,key:{...S.key},t:Date.now()};S.chainPref=S.chain.map(chainSnap);
  const ex=S.chains.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
  if(ex>=0){S.chains[ex]=item;chainCur=ex;toast('“'+name+'” aggiornata')}else{S.chains.unshift(item);chainCur=0;toast('“'+name+'” salvata')}
  $('cName').value='';save();renderChains()}
 function chainLoad(i,play){const x=S.chains[i];if(!x)return;chainStop();chainPrev=S.chain.map(chainSnap);
- S.chain=x.items.map(chainSnap);S.chainBeats=x.beats||4;const kc=x.key&&(x.key.r!==S.key.r||x.key.m!==S.key.m);if(x.key)S.key={...x.key};
+ S.chain=x.items.map(chainSnap);S.chainPref=x.items.map(chainSnap);ED.prov=null;ED.pi=null;ED.cur=Math.min(ED.cur,2*S.chain.length);S.chainBeats=x.beats||4;const kc=x.key&&(x.key.r!==S.key.r||x.key.m!==S.key.m);if(x.key)S.key={...x.key};
  chainCur=i;$('cName').value=x.name;renderKeySel();paintWheel();renderChain();renderChains();renderStrips();save();
  if(play)chainPlay();else toast('“'+x.name+'” caricata'+(kc?' · tonalità '+keyName():'')+' · ↶ per tornare alla catena di prima')}
 function chainsRender(){}
@@ -1913,7 +1982,7 @@ const ACTS=[
  ['mnext','Figura successiva','Arpeggio'],['mprev','Figura precedente','Arpeggio'],['m:up','Figura: Su','Arpeggio'],['m:down','Figura: Giù','Arpeggio'],['m:updown','Figura: Su-Giù','Arpeggio'],['m:rand','Figura: Casuale','Arpeggio'],
  ['rup','Velocità +','Arpeggio'],['rdn','Velocità −','Arpeggio'],['fast','Doppia velocità (tieni)','Arpeggio'],['slow','Metà velocità (tieni)','Arpeggio'],
  ['sup','Estensione ottave +','Arpeggio'],['sdn','Estensione ottave −','Arpeggio'],['rotup','Ruota il ritmo →','Arpeggio'],['rotdn','Ruota il ritmo ←','Arpeggio'],
- ['oup','Ottava +','Accordi'],['odn','Ottava −','Accordi'],['inv','Rivolto','Accordi'],['nplus','Più note','Accordi'],['nminus','Meno note','Accordi'],
+ ['libsave','Salva l’accordo in libreria','Accordi'],['oup','Ottava +','Accordi'],['odn','Ottava −','Accordi'],['inv','Rivolto','Accordi'],['nplus','Più note','Accordi'],['nminus','Meno note','Accordi'],
  ['add','Aggiungi alla catena','Catena'],['del','Togli l’ultimo dalla catena','Catena'],['chain','Suona / ferma la catena','Catena'],['cprev','Accordo precedente della catena','Catena'],['cnext','Accordo successivo della catena','Catena'],
  ['sugdn','Seguito più calmo (lo senti)','Seguiti'],['sugup','Seguito più teso (lo senti)','Seguiti'],['sugok','Conferma il seguito','Seguiti'],
  ['latchL','Fissa i valori della levetta sinistra','Suono'],['latchR','Fissa i valori della levetta destra','Suono'],['tap','Tap tempo','Generale'],['stop','Stop e silenzio','Generale']];
@@ -1978,7 +2047,7 @@ function fltStick(x,y){if(!x&&!y)return;const F=S.flt,dt=.016;if(!F.on){F.on=tru
  if(ctx){const t=ctx.currentTime,fb=fcHz(F.fc),cl=v=>Math.max(20,Math.min(20000,v));LV.forEach(v=>{if(v.uf&&!v.off)v.uf.frequency.setTargetAtTime(cl(fb*2**(F.amt*F.s)),t,.03)})}
  const a=document.querySelector('[data-set="flt.fc"]'),b=document.querySelector('[data-set="flt.amt"]');if(a){a.value=F.fc;a.nextElementSibling.textContent=fmt('hz',F.fc)}if(b){b.value=F.amt;b.nextElementSibling.textContent=fmt('oct',F.amt)}
  const now=performance.now();if(now-fltToastT>350){fltToastT=now;toast('Filtro '+fmt('hz',F.fc)+' · inviluppo '+fmt('oct',F.amt))}save()}
-const BASEMAP={btn:{0:'holdcur',2:'xhold',3:'style',4:'vcNext',5:'arpNext',10:'addSel',9:'stop'},L:{mode:'wheel',x:'none',y:'none'},R:{mode:'off',x:'none',y:'none'},lt:'none',rt:'none'};
+const BASEMAP={btn:{0:'holdcur',1:'libsave',2:'xhold',3:'style',4:'vcNext',5:'arpNext',10:'addSel',9:'stop'},L:{mode:'wheel',x:'none',y:'none'},R:{mode:'off',x:'none',y:'none'},lt:'none',rt:'none'};
 const CM=()=>BASEMAP;
 const stickKeys=s=>{const m=CM()[s];return m.mode==='params'?[m.x,m.y].filter(k=>k&&k!=='none'&&k!=='bend'):[]};
 function chordOfAct(a){return a==='ch:free'?(S.free?ch(S.free.r,S.free.t,S.free.ring):diat(1)):diat(+a.slice(3))}
@@ -1989,7 +2058,7 @@ function doDown(a,b){if(!a||a==='none')return;
  const R=RATES.map(r=>r[0]),ri=R.indexOf(S.arp.rate);
  ({rpPrev:()=>rpStep(-1),rpNext:()=>rpStep(1),
   arpNext:()=>{const i=MODES.findIndex(m=>m[0]===S.arp.mode),j=(i+1)%MODES.length;S.arp.mode=MODES[j][0];if(S.arp.on)renderInline();RT.sig='';save();toast('Arpeggio: '+MODES[j][1]+(S.arp.on?'':' (attivo quando premi Y)'))},
-  vcNext:()=>vcStep(1),vcPrev:()=>vcStep(-1),addSel:()=>{if(last)chainAdd(last)},
+  libsave:()=>addLib(last),vcNext:()=>vcStep(1),vcPrev:()=>vcStep(-1),addSel:()=>{if(last)chainAdd(last)},
   xhold:()=>{if(xHeld){xHeld=false;if(holdN){holdN--;chordUp(0)}if(!holdN&&!padHeld.length){latch=null;pulse=null;release(0);stopClockIfIdle()}toast('Hold spento')}else{xHeld=true;holdN++;chordDown(ensureLast());toast('Hold: '+nameOf(last)+' resta acceso · scegli con la levetta e premi A per cambiarlo · X per spegnere')}xUI()},
   holdcur:()=>{holdN++;chordDown(ensureLast())},setfree:()=>{if(last){S.free={r:last.r,t:last.t,ring:last.ring};toast(nameOf(last)+' è l’accordo libero')}},
   arp:arpRun,style:()=>yFlip(),arpOn:()=>setArp(true),arpOff:()=>setArp(false),latch:toggleHold,
@@ -2048,6 +2117,7 @@ function poll(){try{
  const m=CM();
  for(let i=0;i<Math.min(16,gp.buttons.length);i++){if(i===6||i===7)continue;const b=gp.buttons[i],p=b.pressed||b.value>.5;
   if(p&&!prevB[i]&&padLearnBtn(i)){prevB[i]=p;continue}
+  if(!learn&&(i===8||ED.on&&[0,1,2,3,4,5,11,13].includes(i))){if(p&&!prevB[i])try{edBtn(i)}catch(e){console.error(e)}prevB[i]=p;continue}
   if(i>=12&&i<=15&&!learn){if(p&&!prevB[i])try{dpad(i)}catch(e){console.error(e)}prevB[i]=p;continue}
   if(i===5&&!learn){if(p&&!prevB[i]){rbHeld=true;rbUsed=false}if(!p&&prevB[i]){rbHeld=false;if(!rbUsed){try{doDown(m.btn[5],5);doUp(m.btn[5],5)}catch(e){console.error(e)}}}prevB[i]=p;continue}
   if(i===11&&!learn&&!rStickLearn()){if(p&&!prevB[i])try{chainNavDel()}catch(e){console.error(e)}prevB[i]=p;continue}
@@ -2056,12 +2126,13 @@ function poll(){try{
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
  {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn&&!/Mac/.test(navigator.platform||navigator.userAgent)){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
  {const b=gp.buttons[17],p=!!(b&&(b.pressed||b.value>.5));if(p&&!prevB[17])padLearnBtn(17);prevB[17]=p}
- PF.speed=speedHold;padMaps(gp);try{chainNavStick()}catch(e){console.error(e)}
+ PF.speed=speedHold;padMaps(gp);try{ED.on?edStick():chainNavStick()}catch(e){console.error(e)}
  [['L',ana.lx,ana.ly],['R',ana.rx,ana.ry]].forEach(([s,x,y])=>{const c=m[s];
   if(c.mode==='wheel')wheelStick(x,y);
   else if(c.mode==='flt')rightStick(x,y);
   else if(c.mode==='euclid'){if(Math.hypot(x,y)>.5){const a=((Math.atan2(x,-y)*180/Math.PI)+360)%360,k=1+Math.floor(a/360*16);if(k!==S.arp.euc.k){S.arp.euc.k=k;applyEuclid();renderLanes()}}}
   else{axisP(c.x,x*(c.ix?-1:1));axisP(c.y,-y*(c.iy?-1:1))}});
+ try{edWheel()}catch(e){console.error(e)}
  trigP(m.lt,ana.lt);trigP(m.rt,ana.rt);try{velTrig()}catch(e){console.error(e)}
  if(learn){if(Math.hypot(ana.lx,ana.ly)>.6)showRow('L');if(Math.hypot(ana.rx,ana.ry)>.6)showRow('R');if(ana.lt>.6)showRow('lt');if(ana.rt>.6)showRow('rt')}
 
@@ -2243,6 +2314,7 @@ const ACT={
  sug:(i,b)=>{if(b.tagName==='BUTTON')return;const s=sugList[i];if(s)tap(s.c)},
  sugadd:i=>chainAdd(sugList[i].c),
  chainPlay:()=>chain.on?chainStop():chainPlay(),chainWrite:chainWrite,
+ edTg:edToggle,edMv:i=>edMove(i),edAlt:i=>edAlt(i),edCtx:edCtx,edOk:edOk,edNo:edNo,edPf:edPf,edBk:edBk,edGo:i=>edGo(i),
  chainSave:chainSave,chainLd:i=>chainLoad(i,false),chainLdP:i=>chainLoad(i,true),chainsExp:chainsExport,
  chainUp:i=>{const x=S.chains[i];if(!S.chain.length){toast('La catena attuale è vuota');return}x.items=S.chain.map(chainSnap);x.beats=S.chainBeats;x.key={...S.key};x.t=Date.now();chainCur=i;save();renderChains();toast('“'+x.name+'” aggiornata')},
  chainDel:(i,b)=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Elimina?';b.style.color='var(--red)';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='✕';b.style.color=''}},2500);return}
