@@ -400,7 +400,16 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 .sc.edAlt{outline:2px dashed #fff;outline-offset:2px}
 #sugD{font-size:13px;color:var(--mu);min-height:20px;margin-top:8px}
 #sugD b{color:var(--ink)}
-/* Ultimi suonati: griglia a 2 colonne con descrizione */
+/* Ultimi suonati: una riga di nomi, sotto la descrizione del corrente */
+.hrow{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:3px 2px}.hrow::-webkit-scrollbar{display:none}
+.hc2{position:relative;flex:none;cursor:pointer;border-radius:9px}
+.hc2 .tile{font-size:14px;padding:5px 9px}
+.hc2.cur{box-shadow:0 0 0 2px #fff}
+.hc2.pk2{outline:2px dashed var(--selc);outline-offset:2px}
+.hc2 .ad{position:absolute;right:-3px;top:-6px;width:17px;height:17px;border-radius:50%;background:#fff;color:#000;font-size:13px;font-weight:800;line-height:17px;text-align:center;display:none}
+.hc2:hover .ad,.hc2.foc .ad{display:block}
+#sHist{padding-bottom:8px}
+#histD{font-size:12px;color:var(--mu);min-height:18px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#histD b{color:var(--ink);font-weight:600}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .hgrid>.empty{grid-column:1/-1}
 .hc{display:flex;gap:8px;align-items:center;border-radius:10px;padding:5px 6px;background:#15181d;border:1px solid #20242b;cursor:pointer;min-height:48px;position:relative}
@@ -545,7 +554,8 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 <div class="colL">
 <section class="sec" id="sHist">
   <div class="lbl" style="margin-top:0">Ultimi suonati</div>
-  <div class="hgrid" id="histS"></div>
+  <div class="hrow" id="histS"></div>
+  <div id="histD"></div>
   <div id="pick"></div>
 </section>
 <section class="sec" id="sChord">
@@ -1652,7 +1662,8 @@ let hsSig='';
 function renderStrips(){
  $('libS').innerHTML=S.lib.length?S.lib.map((c,i)=>pkChip(c,i,'lib')).join(''):'<div class="empty">Vuota: B sul controller o “Salva” nella tendina Accordo.</div>';
  const ci=S.hist.findIndex(c=>same(c,last)),sig=JSON.stringify(S.hist)+ci+S.key.r+S.key.m+JSON.stringify(pick);
- if(sig!==hsSig){hsSig=sig;$('histS').innerHTML=S.hist.length?S.hist.map((c,i)=>`<div class="hc g${i===ci?' cur':''}${same(c,pick)?' pk2':''}" data-act="pk" data-src="hist" data-lp="hist" data-i="${i}"><span class="tile" style="${tileSt(c)}">${nameOf(c)}</span><span class="hd2"><b>${descOf(c)}</b><br>${TYPES[c.t].mood}</span><span class="ad" data-act="histadd" data-i="${i}" aria-label="Aggiungi alla catena" title="Aggiungi alla catena">+</span></div>`).join(''):'<div class="empty">Gli ultimi 8 accordi suonati compariranno qui.</div>'}
+ if(sig!==hsSig){hsSig=sig;$('histS').innerHTML=S.hist.length?S.hist.map((c,i)=>`<span class="hc2 g${i===ci?' cur':''}${same(c,pick)?' pk2':''}" data-act="pk" data-src="hist" data-lp="hist" data-i="${i}" title="${descOf(c)} · ${TYPES[c.t].mood} (tieni premuto o + per aggiungerlo alla catena)"><span class="tile" style="${tileSt(c)}">${nameOf(c)}</span><span class="ad" data-act="histadd" data-i="${i}" aria-label="Aggiungi alla catena">+</span></span>`).join(''):'<div class="empty">Gli ultimi 8 accordi suonati compariranno qui.</div>'}
+ {const d=$('histD');if(d)d.innerHTML=last&&S.hist.length?`<b>${descOf(last)}</b> · ${TYPES[last.t].mood}`:''}
  const p=$('pick');
  if(pick){p.innerHTML=`<b style="color:var(--ink)">${nameOf(pick)}</b> selezionato: tocca uno step nel piano roll per inserirlo. Tocca di nuovo l’accordo per deselezionarlo.`}
  else p.textContent='';
