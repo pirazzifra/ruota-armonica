@@ -116,6 +116,13 @@ details.more[open] .ml{display:none}details.more:not([open]) .ll{display:none}
 #edBar .edT{font-size:13px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .edS{font-size:12px;padding:2px 8px;border-radius:6px;background:#ffffff14;color:var(--mu)}.edS.ok{color:#6fd08c;background:#6fd08c22}.edS.wa{color:#f0b35a;background:#f0b35a22}
 #edB.on{background:#fff;color:#000}
+#cedP{position:fixed;z-index:40;width:310px;max-width:calc(100vw - 16px);background:#15181d;border:1px solid #ffffff40;border-radius:12px;padding:10px;box-shadow:0 10px 40px #000c}
+#cedP .cedH{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 6px 4px}#cedP .cedH b{flex:1;font-weight:600}
+#cedP .cedR{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+#cedP .cedR .l{flex:1;font-size:13px;color:var(--mu)}#cedP .cedR .v{min-width:104px;text-align:center;font-size:14px}
+#cedP .cedR.on{border-color:#fff;box-shadow:0 0 12px 2px rgba(255,255,255,.35)}#cedP .cedR.on .l{color:#fff}
+#cedP .cedR button{min-height:30px;padding:2px 10px}#cedP .cedR button.on{background:#fff;color:#000}
+#cedP .cedF{font-size:11px;color:var(--mu);margin:8px 4px 0;line-height:1.5}
 .sug.edAlt{outline:2px dashed #fff;outline-offset:2px;border-radius:8px;background:#ffffff14}
 .tg.on,#edB.on,#chainPlayB.on,#io button.on,.bpm.trg{box-shadow:0 0 0 1.5px #fff,0 0 14px 3px rgba(255,255,255,.45)!important}
 .tg.on{background:#ffffff22;color:#fff}
@@ -504,7 +511,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
   <h2>Controller <small>Xbox o PS via Bluetooth, anche come controller MIDI</small></h2>
   <div id="padState">Collega il controller in Bluetooth al telefono e premi un tasto: comparirà qui.</div>
   <div class="mrow"><button id="lockB" data-act="padLock">Blocca il telefono sull’app: on</button><span id="lockS"></span></div>
-  <div class="map" style="margin-top:6px"><b>Levetta dx</b><span id="stkTxt"></span><b>R3 (premi dx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>Loop acceso / spento (come il pulsante Loop in alto)</span><b>Y</b><span>Arp acceso / spento (come il pulsante Arp in alto); con la catena in play inverte arpeggio ↔ insieme senza cambiare gli accordi salvati</span><b>B</b><span>salva l’accordo attuale in libreria</span><b>Back</b><span>anche lui ✎ Modifica catena: levetta sx dove, RB alternative (dalla più calma alla più tesa), A ascolta, B tieni, X scarta, Y ★ preferita, croce ↓ torna alla ★</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta sx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>L3 (premi sx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta sinistra a un parametro con “🎛 Mappa e Impara”, levetta e L3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>Touchpad (PS)</b><span>libero: fa qualcosa solo se lo colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>premuto breve: start / stop della catena; tenuto premuto: ✎ Modifica catena on / off (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
+  <div class="map" style="margin-top:6px"><b>Levetta dx</b><span id="stkTxt"></span><b>R3 (premi dx)</b><span>aggiunge l’accordo scelto alla catena</span><b>A</b><span>suona l’accordo scelto finché lo tieni</span><b>X</b><span>Loop acceso / spento (come il pulsante Loop in alto)</span><b>Y</b><span>Arp acceso / spento (come il pulsante Arp in alto); con la catena in play inverte arpeggio ↔ insieme senza cambiare gli accordi salvati</span><b>B</b><span>salva l’accordo attuale in libreria</span><b>Back (piccolo sx)</b><span>apre / chiude la finestra dell’accordo selezionato in catena: levetta sx ↑↓ parametro, ←→ valore, B attiva, A ascolta, LB / RB accordo prima / dopo; si salva da sola</span><b>Modifica catena (Start tenuto)</b><span>levetta sx dove, RB alternative (dalla più calma alla più tesa), A ascolta, B tieni, X scarta, Y ★ preferita, croce ↓ torna alla ★</span><b>LB</b><span>modalità accordo successiva (Stessa ottava, Chiuso, Center, Spread, Drop 2, Basso + accordo)</span><b>RB</b><span>figura dell’arpeggio successiva (Su, Giù, Su-giù, Casuale, Strum, Alberti…)</span><b>Levetta sx</b><span>si muove tra gli accordi della catena (bordo bianco)</span><b>L3 (premi sx)</b><span>toglie dalla catena l’accordo scelto. Se colleghi la levetta sinistra a un parametro con “🎛 Mappa e Impara”, levetta e L3 comandano solo il parametro</span><b>Croce ↑ ↓</b><span>ottava su / giù</span><b>Croce ← →</b><span>l’accordo scende / sale di un semitono (Do → Si / Do♯)</span><b>LT / RT</b><span>giù / su del valore attivo in alto (vel o cut, quello col bordo bianco); più premi, più veloce cambia</span><b>LT + RT a fondo insieme</b><span>cambia cosa comandano i grilletti: velocity ↔ cutoff (sul Tone CC16; LT chiude, RT apre)</span><b>RB tenuto + LT / RT</b><span>cutoff al volo, senza cambiare modalità</span><b>Touchpad (PS)</b><span>libero: fa qualcosa solo se lo colleghi a un parametro del Tone con “🎛 Mappa e Impara” (sotto la ruota)</span><b>Start (≡)</b><span>premuto breve: start / stop della catena; tenuto premuto: ✎ Modifica catena on / off (anche il tasto Xbox sul telefono; sul Mac il tasto Xbox è ignorato perché macOS apre l’app Giochi)</span><b>Barra spaziatrice</b><span>play / stop (sul Mac)</span></div>
   <div class="mrow" style="margin-top:8px">Levetta destra (ruota) <span class="seg" id="stkSeg"><button data-act="stk" data-i="0">Passo passo</button><button data-act="stk" data-i="1">Punta</button></span></div>
   <p class="hint">Apri “🎛 Mappa e Impara” sotto la ruota: vedi Tone, KeyStep e controller, e cosa comanda cosa.</p>
 </section>
@@ -649,7 +656,7 @@ function defState(){
   notes:[],lib:[],hist:[],noDemo:1};
 }
 let S;try{S=JSON.parse(localStorage.getItem('ruota-armonica-v3'))}catch(e){}
-var ED={on:false,cur:1,prov:null,pi:null,ai:-1,alts:[],altFor:-1,seen:null};
+var CED={on:false,i:-1,row:0,ys:0,yt:0,xs:0,xt:0};var ED={on:false,cur:1,prov:null,pi:null,ai:-1,alts:[],altFor:-1,seen:null};
 if(!S||S.v!==3)S=defState();
 const fcHz=v=>20*1000**(v/1000);const LV=new Set();
 if(!S.flt)S.flt={on:true,t:'lowpass',fc:1000,q:1,amt:0,a:.01,d:.4,s:.6,r:.4};
@@ -1176,6 +1183,7 @@ function renderChain(){
  $('chainT').textContent=(S.chain.length?'· '+S.chain.length+' accordi · '+S.chainBeats+' battiti ciascuno':'')+(arpFlip?' · ⇄ Y: arpeggio/insieme invertiti':'');
  $('beatsSeg').innerHTML=[1,2,4,8].map(v=>`<button class="${S.chainBeats===v?'on':''}" data-set="chainBeats" data-v="${v}">${v}</button>`).join('');
  $('chainPlayB').textContent=chain.on?'■ Ferma':'▶ Catena';$('chainPlayB').classList.toggle('on',chain.on);
+ if(CED.on&&CED.i>=S.chain.length){CED.on=false;setTimeout(cedRender)}
  if(ED.on){edRender();return}edBarR();
  $('slots').innerHTML=S.chain.length?S.chain.map((c,i)=>{const sel=same(c,last)&&!chain.on;return `<div class="slot g${chain.on&&i===chain.i?' now':''}${i===chNav?' nav':''}" style="${tileSt(c,sel)}" data-act="slot" data-i="${i}"><div><div class="ro">${i+1} · ${roman(c)}${c.arp?(c.arp.on?' · arp '+((MODES.find(m=>m[0]===c.arp.mode)||[0,''])[1]):' · '+((VCM.find(v=>v[0]===c.vc)||[0,''])[1])):''}</div><div class="nm">${nameOf(c)}</div></div><div class="cnt"><span class="nsel"><span class="nb" data-act="slotn" data-i="${i}" data-d="-1" aria-label="Meno note">−</span><b>${c.ns.length}</b><span class="nb" data-act="slotn" data-i="${i}" data-d="1" aria-label="Più note">+</span></span><small>note</small></div><span class="dup" data-act="slotdup" data-i="${i}" aria-label="Duplica" title="Duplica">⧉</span><span class="x" data-act="slotx" data-i="${i}" aria-label="Togli" title="Togli">✕</span></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Vuota: tieni premuto un accordo (sulla ruota, nei seguiti o negli ultimi suonati) oppure tocca “+ Catena”.</div>'}
 let slotDragged=false;
@@ -1255,18 +1263,18 @@ function edBk(){if(!S.chainPref){toast('Nessuna ★ preferita: premi '+PL('Y')+'
  chainSnapPush();S.chain=S.chainPref.map(chainSnap);edDrop();ED.cur=clamp(ED.cur,0,2*S.chain.length);if(chain.on&&chain.i>=S.chain.length)chain.i=0;save();edShow();toast('↺ Tornato alla ★ preferita')}
 function edDel(){if(ED.prov){edNo();return}const p=edPos();if(p.ins){toast('Metti il cursore su un accordo');return}chainSnapPush();const c=S.chain.splice(p.pos,1)[0];if(chain.on&&!S.chain.length)chainStop();
  ED.cur=clamp(ED.cur,0,2*S.chain.length);if(ED.cur%2===0&&S.chain.length)ED.cur=Math.max(1,ED.cur-1);save();edShow();toast('Tolto '+nameOf(c))}
-function edToggle(){if(ED.on){const had=edDrop();ED.on=false;renderChain();renderSug();toast('Modifica chiusa'+(had?' · provvisorio scartato':''));return}
+function edToggle(){if(CED.on){CED.on=false;cedRender()}if(ED.on){const had=edDrop();ED.on=false;renderChain();renderSug();toast('Modifica chiusa'+(had?' · provvisorio scartato':''));return}
  ED.on=true;ED.seen=last;ED.altFor=-1;const L=S.chain.length,k=chNav>=0?chNav:chain.on?chain.i:L-1;ED.cur=L?2*clamp(k,0,L-1)+1:0;chNav=-1;renderSug();edShow();
  toast('✎ Modifica: levetta sinistra per scegliere dove, '+PL('RB')+' per le alternative')}
 let st9=0,st9f=false;
 {const b=$('chainPlayB');let t=null,lp=false;b.addEventListener('pointerdown',()=>{lp=false;clearTimeout(t);t=setTimeout(()=>{lp=true;edToggle()},550)});['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>clearTimeout(t)));b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('click',e=>{if(lp){lp=false;e.stopImmediatePropagation();e.preventDefault()}},true)}
 function edGo(i){if(i<0){edPlay(ED.pi);return}edDrop();ED.cur=i;ED.altFor=-1;edPlay(S.chain[(i-1)/2]);renderChain()}
-function edBtn(i){if(i===8){edToggle();return}const f={0:edCtx,1:edOk,2:edNo,3:edPf,5:()=>edAlt(1),10:edDel,13:edBk}[i];if(f)f()}
+function edBtn(i){if(i===8){cedToggle();return}const f={0:edCtx,1:edOk,2:edNo,3:edPf,5:()=>edAlt(1),10:edDel,13:edBk}[i];if(f)f()}
 function edWheel(){if(ED.on&&last&&last!==ED.seen){ED.seen=last;if(!ED.pi||!same(last,ED.pi))edSetProv(last,'dalla ruota')}}
 function edBarR(){let b=$('edBar');if(!b){b=document.createElement('div');b.id='edBar';$('slots').before(b)}const eB=$('edB');if(eB)eB.classList.toggle('on',ED.on);
  if(!ED.on){b.innerHTML='';b.style.display='none';return}b.style.display='';
  const st=S.chainPref?(edSame()&&!ED.prov?'<span class="edS ok">★ uguale alla preferita</span>':'<span class="edS wa">● modificata</span>'):'<span class="edS">nessuna ★ preferita</span>';
- const B=[['edMv',-1,'‹'],['edMv',1,'›'],['edAlt',1,PL('RB')+' alternativa'],['edCtx',0,PL('A')+' ascolta'],['edOk',0,PL('B')+' tieni'],['edNo',0,PL('X')+' scarta'],['edPf',0,PL('Y')+' ★ salva'],['edBk',0,'↓ torna alla ★'],['edTg',0,PL('Back')+' esci']];
+ const B=[['edMv',-1,'‹'],['edMv',1,'›'],['edAlt',1,PL('RB')+' alternativa'],['edCtx',0,PL('A')+' ascolta'],['edOk',0,PL('B')+' tieni'],['edNo',0,PL('X')+' scarta'],['edPf',0,PL('Y')+' ★ salva'],['edBk',0,'↓ torna alla ★'],['edTg',0,'esci ('+PL('Start')+' tenuto)']];
  b.innerHTML=`<div class="edT">✎ Modifica ${st}</div><div class="chips">${B.map(x=>`<button data-act="${x[0]}" data-i="${x[1]}">${x[2]}</button>`).join('')}</div>`}
 function edRender(){const v=edView(),n=S.chain.length,c2=ED.cur;let h='';
  if(!v.length)h=`<div class="slot g insB" style="grid-column:1/-1;opacity:.7"><div><div class="nm">+</div><div class="ro">catena vuota: scegli un accordo con ${PL('RB')} o la ruota</div></div></div>`;
@@ -1274,6 +1282,50 @@ function edRender(){const v=edView(),n=S.chain.length,c2=ED.cur;let h='';
   if(isP)cls=' prov';else if(!ED.prov){if(c2===2*o.i+1)cls=' edc';else if(c2===2*o.i)cls=' insB';else if(c2===2*n&&o.i===n-1)cls=' insA'}
   h+=`<div class="slot g${cls}${chain.on&&k===chain.i?' now':''}" style="${tileSt(c)}" data-act="edGo" data-i="${isP?-1:2*o.i+1}"><div><div class="ro">${k+1} · ${isP?'provvisorio':roman(c)}</div><div class="nm">${nameOf(c)}</div></div></div>`});
  $('slots').innerHTML=h;edBarR()}
+
+/* ---------- FINESTRA ACCORDO (piccolo sx = Back) ----------
+   Si apre sull'accordo selezionato della catena; levetta sx ↑↓ parametro, ←→ valore, B attiva, A ascolta, LB/RB accordo prima/dopo.
+   Ogni cambio è salvato subito nell'accordo della catena (Cmd/Ctrl+Z annulla tutta la sessione della finestra). */
+const CTK=Object.keys(TYPES).filter(k=>k!=='note');
+const cedN=c=>clamp(TYPES[c.t==='note'?'maj':c.t].iv.length+(c.nAdj||0),2,7);
+const cedArp=c=>c.arp||(c.arp={on:false,mode:S.arp.mode});
+const CEDR=[
+ {l:'Nota',v:c=>IT[c.r],d:(c,d)=>{c.r=(c.r+d+12)%12}},
+ {l:'Tipo',v:c=>TYPES[c.t].it,d:(c,d)=>{const i=CTK.indexOf(c.t);c.t=CTK[(i+d+CTK.length)%CTK.length];c.ring=MINQ(c.t)?'m':'M';c.inv=(c.inv||0)%cedN(c)}},
+ {l:'Note',v:c=>String(cedN(c)),d:(c,d)=>{const base=TYPES[c.t==='note'?'maj':c.t].iv.length;c.nAdj=clamp(cedN(c)+d,2,7)-base;c.inv=(c.inv||0)%cedN(c)}},
+ {l:'Rivolto',v:c=>(c.inv||0)?(c.inv+'° rivolto'):'fondamentale',d:(c,d)=>{const n=cedN(c);c.inv=((c.inv||0)+d+n)%n}},
+ {l:'Ottava',v:c=>{const o=c.oct||0;return o>0?'+'+o:String(o)},d:(c,d)=>{c.oct=clamp((c.oct||0)+d,-2,2)}},
+ {l:'Modo accordo',v:c=>(VCM.find(x=>x[0]===(c.vc||S.vc.mode))||VCM[0])[1],d:(c,d)=>{const i=Math.max(0,VCM.findIndex(x=>x[0]===(c.vc||S.vc.mode)));c.vc=VCM[(i+d+VCM.length)%VCM.length][0]}},
+ {l:'Arp',tog:1,on:c=>!!cedArp(c).on,v:c=>cedArp(c).on?'acceso':'spento',d:c=>{const a=cedArp(c);a.on=!a.on}},
+ {l:'Figura arp',v:c=>(MODES.find(m=>m[0]===cedArp(c).mode)||MODES[0])[1],d:(c,d)=>{const a=cedArp(c),i=Math.max(0,MODES.findIndex(m=>m[0]===a.mode));a.mode=MODES[(i+d+MODES.length)%MODES.length][0]}},
+ {l:'Nota singola',tog:1,on:c=>!!c.single,v:c=>c.single?'sì':'no',d:c=>{c.single=!c.single}}];
+function cedTarget(){const L=S.chain.length;if(!L)return -1;if(ED.on){edDrop();const p=edPos();if(!p.ins)return p.pos;return clamp(p.pos-1,0,L-1)}
+ if(chNav>=0&&chNav<L)return chNav;if(chain.on&&chain.i<L)return chain.i;return L-1}
+function cedToggle(){if(CED.on){CED.on=false;cedRender();toast('Accordo salvato');return}
+ const i=cedTarget();if(i<0){toast('La catena è vuota: aggiungi un accordo con '+PL('R3'));return}
+ chainSnapPush();CED.on=true;CED.i=i;CED.row=clamp(CED.row,0,CEDR.length-1);renderChain();cedRender()}
+function cedVal(d){const c=S.chain[CED.i];if(!c)return;CEDR[CED.row].d(c,d);c.ns=voicedWith(c);save();renderChain();if(!chain.on)show(c,c.ns,false);cedRender()}
+function cedRow(d){CED.row=(CED.row+d+CEDR.length)%CEDR.length;cedRender()}
+function cedGo(d){const L=S.chain.length;if(!L)return;CED.i=clamp(CED.i+d,0,L-1);const c=S.chain[CED.i];if(!chain.on)show(c,c.ns,false);cedRender()}
+function cedHear(){const c=S.chain[CED.i];if(!c)return;initAudio();const t0=ctx.currentTime+.02;
+ if(cedArp(c).on&&!c.single){let ns=c.ns.slice().sort((a,b)=>a-b);if(/down/.test(cedArp(c).mode)&&!/^up/.test(cedArp(c).mode))ns.reverse();ns.forEach((n,j)=>strumPlay([n],t0+j*.14,.3))}
+ else strumPlay(c.single?[c.ns[0]]:c.ns,t0,1.1);show(c,c.ns,false)}
+function cedBtn(i){if(i===8){cedToggle();return}
+ const f={1:()=>cedVal(1),0:cedHear,4:()=>cedGo(-1),5:()=>cedGo(1),12:()=>cedRow(-1),13:()=>cedRow(1),14:()=>cedVal(-1),15:()=>cedVal(1)}[i];if(f)f()}
+function cedStick(){const x=ana.lx,y=ana.ly,n=performance.now();
+ if(Math.abs(y)>.6&&Math.abs(y)>Math.abs(x)){const d=Math.sign(y);if(CED.ys!==d||n-CED.yt>260){CED.ys=d;CED.yt=n;cedRow(d)}}else if(Math.abs(y)<.35)CED.ys=0;
+ if(Math.abs(x)>.6&&Math.abs(x)>=Math.abs(y)){const d=Math.sign(x);if(CED.xs!==d||n-CED.xt>240){CED.xs=d;CED.xt=n;if(!CEDR[CED.row].tog)cedVal(d)}}else if(Math.abs(x)<.35)CED.xs=0}
+function cedRender(){let P=$('cedP'),st=$('cedSt');if(!st){st=document.createElement('style');st.id='cedSt';document.head.appendChild(st)}
+ if(!CED.on){if(P)P.remove();st.textContent='';return}
+ const c=S.chain[CED.i];if(!c){CED.on=false;cedRender();return}
+ st.textContent=`#slots>.slot:nth-child(${CED.i+1}){outline:2px solid #fff;outline-offset:3px;animation:bloom 1.6s ease-in-out infinite}`;
+ if(!P){P=document.createElement('div');P.id='cedP';P.setAttribute('role','dialog');document.body.appendChild(P)}
+ P.innerHTML=`<div class="cedH"><b>${CED.i+1} · ${nameOf(c)}</b><button data-act="cedX" aria-label="Chiudi">${PL('Back')} chiude</button></div>`+
+  CEDR.map((r,k)=>`<div class="cedR${k===CED.row?' on':''}" data-act="cedRow" data-i="${k}"><span class="l">${r.l}</span>${r.tog?`<button data-act="cedUp" data-i="${k}" class="${r.on(c)?'on':''}">${r.v(c)}</button>`:`<button data-act="cedDn" data-i="${k}" aria-label="meno">‹</button><span class="v">${r.v(c)}</span><button data-act="cedUp" data-i="${k}" aria-label="più">›</button>`}</div>`).join('')+
+  `<div class="cedF">Levetta sx ↑↓ parametro · ←→ valore · ${PL('B')} attiva · ${PL('A')} ascolta · ${PL('LB')} / ${PL('RB')} accordo prima / dopo</div>`;
+ const sl=$('slots').children[CED.i];const W=innerWidth,H=innerHeight;
+ if(sl){sl.scrollIntoView({block:'nearest'});const R=sl.getBoundingClientRect(),pw=P.offsetWidth,ph=P.offsetHeight;let top=R.bottom+10;if(top+ph>H-8)top=Math.max(8,R.top-ph-10);P.style.left=clamp(R.left,8,W-pw-8)+'px';P.style.top=top+'px'}
+ else{P.style.left='8px';P.style.top='8px'}}
 
 /* ---------- IDEE (sketchbook) ---------- */
 const MOODS={'Emozione':['malinconico','nostalgico','triste','cupo','inquieto','teso','misterioso','sognante','sereno','dolce','romantico','caldo','luminoso','gioioso','euforico','epico','potente','aggressivo','ipnotico','meditativo','sospeso','freddo','vuoto','intimo','speranzoso','drammatico','giocoso','solenne'],
@@ -2126,6 +2178,7 @@ function poll(){try{
  const m=CM();
  for(let i=0;i<Math.min(16,gp.buttons.length);i++){if(i===6||i===7)continue;const b=gp.buttons[i],p=b.pressed||b.value>.5;
   if(p&&!prevB[i]&&padLearnBtn(i)){prevB[i]=p;continue}
+  if(CED.on&&!learn&&![6,7,9].includes(i)){if(p&&!prevB[i])try{cedBtn(i)}catch(e){console.error(e)}prevB[i]=p;continue}
   if(!learn&&(i===8||ED.on&&[0,1,2,3,5,10,13].includes(i))){if(p&&!prevB[i])try{edBtn(i)}catch(e){console.error(e)}prevB[i]=p;continue}
   if(i>=12&&i<=15&&!learn){if(p&&!prevB[i])try{dpad(i)}catch(e){console.error(e)}prevB[i]=p;continue}
   if(i===5&&!learn){if(p&&!prevB[i]){rbHeld=true;rbUsed=false}if(!p&&prevB[i]){rbHeld=false;if(!rbUsed){try{doDown(m.btn[5],5);doUp(m.btn[5],5)}catch(e){console.error(e)}}}prevB[i]=p;continue}
@@ -2135,9 +2188,9 @@ function poll(){try{
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
  {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn&&!/Mac/.test(navigator.platform||navigator.userAgent)){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
  {const b=gp.buttons[17],p=!!(b&&(b.pressed||b.value>.5));if(p&&!prevB[17])padLearnBtn(17);prevB[17]=p}
- PF.speed=speedHold;padMaps(gp);try{ED.on?edStick():chainNavStick()}catch(e){console.error(e)}
+ PF.speed=speedHold;padMaps(gp);try{CED.on?cedStick():ED.on?edStick():chainNavStick()}catch(e){console.error(e)}
  [['L',ana.lx,ana.ly],['R',ana.rx,ana.ry]].forEach(([s,x,y])=>{const c=m[s];
-  if(c.mode==='wheel'){if(!(s==='R'&&rStickLearn()))wheelStick(x,y)}
+  if(c.mode==='wheel'){if(!CED.on&&!(s==='R'&&rStickLearn()))wheelStick(x,y)}
   else if(c.mode==='flt')rightStick(x,y);
   else if(c.mode==='euclid'){if(Math.hypot(x,y)>.5){const a=((Math.atan2(x,-y)*180/Math.PI)+360)%360,k=1+Math.floor(a/360*16);if(k!==S.arp.euc.k){S.arp.euc.k=k;applyEuclid();renderLanes()}}}
   else{axisP(c.x,x*(c.ix?-1:1));axisP(c.y,-y*(c.iy?-1:1))}});
@@ -2324,7 +2377,7 @@ const ACT={
  sug:(i,b)=>{if(b.tagName==='BUTTON')return;const s=sugList[i];if(s)tap(s.c)},
  sugadd:i=>chainAdd(sugList[i].c),
  chainPlay:()=>chain.on?chainStop():chainPlay(),chainWrite:chainWrite,
- edTg:edToggle,edMv:i=>edMove(i),edAlt:i=>edAlt(i),edCtx:edCtx,edOk:edOk,edNo:edNo,edPf:edPf,edBk:edBk,edGo:i=>edGo(i),
+ edTg:edToggle,cedX:()=>{if(CED.on)cedToggle()},cedRow:i=>{CED.row=i;cedRender()},cedUp:i=>{CED.row=i;cedVal(1)},cedDn:i=>{CED.row=i;cedVal(-1)},edMv:i=>edMove(i),edAlt:i=>edAlt(i),edCtx:edCtx,edOk:edOk,edNo:edNo,edPf:edPf,edBk:edBk,edGo:i=>edGo(i),
  chainSave:chainSave,chainLd:i=>chainLoad(i,false),chainLdP:i=>chainLoad(i,true),chainsExp:chainsExport,
  chainUp:i=>{const x=S.chains[i];if(!S.chain.length){toast('La catena attuale è vuota');return}x.items=S.chain.map(chainSnap);x.beats=S.chainBeats;x.key={...S.key};x.t=Date.now();chainCur=i;save();renderChains();toast('“'+x.name+'” aggiornata')},
  chainDel:(i,b)=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Elimina?';b.style.color='var(--red)';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='✕';b.style.color=''}},2500);return}
