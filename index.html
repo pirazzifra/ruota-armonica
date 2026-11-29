@@ -948,7 +948,7 @@ function noteOn(m,t,vel=1){vel*=(S.vel||100)/100;noteFlash(t);
  oscs[0].onended=()=>{o.disconnect();const i=voices.indexOf(v);if(i>=0)voices.splice(i,1)};
  return v;
 }
-function noteOff(v,t){LV.delete(v);if(v.off)return;v.off=true;t=Math.max(t,nowT());v.mOffT=t;v.tEnd=t+(v.R||.3)*1.6+.05;{const dl=t-nowT();if(dl>.12&&!midiMute){v.mt=setTimeout(()=>{v.mt=null;midiOff(v.m,t)},(dl-.1)*1000)}else midiOff(v.m,t)}if(v.cap)capOffAt(v.m,t);if(v.dummy)return;t=Math.max(t,ctx.currentTime);const R=Math.max(v.R,.01),g=v.o.gain;
+function noteOff(v,t){{const ms=Math.max(0,t-nowT())*1000+(v.R||.3)*1600+80;setTimeout(()=>LV.delete(v),ms)}if(v.off)return;v.off=true;t=Math.max(t,nowT());v.mOffT=t;v.tEnd=t+(v.R||.3)*1.6+.05;{const dl=t-nowT();if(dl>.12&&!midiMute){v.mt=setTimeout(()=>{v.mt=null;midiOff(v.m,t)},(dl-.1)*1000)}else midiOff(v.m,t)}if(v.cap)capOffAt(v.m,t);if(v.dummy)return;t=Math.max(t,ctx.currentTime);const R=Math.max(v.R,.01),g=v.o.gain;
  if(v.uf&&v.UF.amt){const fq=v.uf.frequency;if(fq.cancelAndHoldAtTime)fq.cancelAndHoldAtTime(t);else fq.cancelScheduledValues(t);fq.setTargetAtTime(fcHz(v.UF.fc),t,Math.max(v.UF.r,.01)/3)}
  if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else g.cancelScheduledValues(t);
  g.setTargetAtTime(0,t,R/4);v.oscs.forEach(o=>{try{o.stop(t+R*1.6+.05)}catch(e){}})}
@@ -2504,16 +2504,17 @@ const VOCV=[
 var VOC={on:false,v:0,dry:0,mic:null,st:null,in:null,out:null,bands:[],car:null,oscs:[],notes:[],noise:null,lvl:()=>1.6,busy:false,micName:''};
 if(S.vocV==null)S.vocV=0;VOC.v=S.vocV;
 function vocUI(){const b=$('vocB');if(b)b.classList.toggle('on',VOC.on);try{psMicLed(VOC.on)}catch(e){}const n=$('vocN');if(n)n.textContent=VOC.on?(VOC.v+1):''}
+function vocGate(){const th=.012,n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);c[i]=a<th?0:(a-th)/(1-th)}const W=[];return{input:k=>{const w=ctx.createWaveShaper();w.curve=c;W[k]=w;return w},out:k=>W[k]}}
 function vocCurveAbs(){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=Math.abs(i/(n-1)*2-1);return c}
 function vocBuild(){const V=VOCV[VOC.v];if(!ctx||!VOC.in)return;vocTear(true);
- VOC.out=ctx.createGain();VOC.out.gain.value=S.appMute?0:S.vol*VOC.lvl();VOC.out.connect(pf);
+ VOC.out=ctx.createGain();VOC.out.gain.value=S.appMute?0:S.vol*VOC.lvl();VOC.out.connect(master);const gate=vocGate();
  VOC.car=ctx.createGain();VOC.car.gain.value=1;
  const nb=ctx.createBufferSource(),buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;nb.buffer=buf;nb.loop=true;const ng=ctx.createGain();ng.gain.value=V.ns;nb.connect(ng);ng.connect(VOC.car);nb.start();VOC.noise=nb;
- const lo=110,hi=7500,N=V.b,abs=vocCurveAbs();
+ const lo=110,hi=7500,N=V.b,abs=vocCurveAbs();VOC.gate=gate;
  for(let k=0;k<N;k++){const f=lo*Math.pow(hi/lo,k/(N-1)),fc=Math.min(f*V.sh,16000);
   const m1=ctx.createBiquadFilter();m1.type='bandpass';m1.frequency.value=f;m1.Q.value=V.q;const m2=ctx.createBiquadFilter();m2.type='bandpass';m2.frequency.value=f;m2.Q.value=V.q;
   const rec=ctx.createWaveShaper();rec.curve=abs;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=28;const eg=ctx.createGain();eg.gain.value=14*Math.sqrt(f/400);
-  VOC.in.connect(m1);m1.connect(m2);m2.connect(rec);rec.connect(lp);lp.connect(eg);
+  VOC.in.connect(m1);m1.connect(m2);m2.connect(rec);rec.connect(lp);lp.connect(gate.input(k));gate.out(k).connect(eg);
   const c1=ctx.createBiquadFilter();c1.type='bandpass';c1.frequency.value=fc;c1.Q.value=V.q;const c2=ctx.createBiquadFilter();c2.type='bandpass';c2.frequency.value=fc;c2.Q.value=V.q;const va=ctx.createGain();va.gain.value=0;
   VOC.car.connect(c1);c1.connect(c2);c2.connect(va);eg.connect(va.gain);va.connect(VOC.out);VOC.bands.push([m1,m2,rec,lp,eg,c1,c2,va])}
  vocNotes(VOC.notes.length?VOC.notes:(uiHarm&&uiHarm.length?uiHarm:(last?voiced(last,false):[48,52,55])),true)}
@@ -2578,7 +2579,7 @@ function psTrig(){const c=new Uint8Array(47);c[0]=0x0C;c[10]=0x01;c[11]=0x30;c[1
 function psBeat(b){if(!PSH.dev||!PSH.known||S.psBeat===false)return;const M=S.meter||4,i=((b%M)+M)%M,c=new Uint8Array(47);c[0]=0x03;c[1]=0x10;c[2]=i===0?110:45;c[3]=i===0?110:45;c[43]=M<=5?(1<<i):(1<<(i%5));psSend(c);setTimeout(()=>{const z=new Uint8Array(47);z[0]=0x03;psSend(z)},i===0?45:30)}
 function psRumble(ms,k){const c=new Uint8Array(47);c[0]=0x03;c[2]=k||60;c[3]=k||60;psSend(c);setTimeout(()=>{const z=new Uint8Array(47);z[0]=0x03;psSend(z)},ms||35)}
 function psCur(){let e=$('psCur');if(!e){e=document.createElement('div');e.id='psCur';e.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2l15 9-7 1.5L8.5 20z" fill="#B6FF00" stroke="#0e1013" stroke-width="1.6" stroke-linejoin="round"/></svg>';e.style.cssText='position:fixed;left:0;top:0;z-index:99999;pointer-events:none;transform:translate(-3px,-2px);transition:opacity .3s;filter:drop-shadow(0 2px 4px #000a)';document.body.appendChild(e)}return e}
-function psMode(m){PSH.mode=m;PSH.n=0;PSH.prev=null;const e=psCur();if(m==='ptr'){if(!PSH.cx){PSH.cx=innerWidth/2;PSH.cy=innerHeight/2}e.style.opacity=1;e.style.left=PSH.cx+'px';e.style.top=PSH.cy+'px';toast('Modalità mouse · muovi col dito sul touchpad o con la levetta sinistra · ✕ = clic · due dita su/giù scorrono · premi di nuovo il touchpad per uscire')}else{e.style.opacity=0;if(PSH.ptrDown){psFire('up',PSH.cx,PSH.cy);PSH.ptrDown=null}toast('Modalità mouse spenta')}psRumble(60,90)}
+function psMode(m){PSH.mode=m;PSH.n=0;PSH.prev=null;const e=psCur();if(m==='ptr'){if(!PSH.cx){PSH.cx=innerWidth/2;PSH.cy=innerHeight/2}e.style.opacity=1;e.style.left=PSH.cx+'px';e.style.top=PSH.cy+'px';toast('Modalità mouse · levetta sinistra o dito sul touchpad = puntatore · ✕ = clic (tenuto = tocco lungo) · due dita sul touchpad = scorri · il resto funziona come sempre · premi il touchpad per uscire')}else{e.style.opacity=0;if(PSH.ptrDown){psFire('up',PSH.cx,PSH.cy);PSH.ptrDown=null}toast('Modalità mouse spenta')}psRumble(60,90)}
 function psFire(type,x,y){const el=document.elementFromPoint(x,y);if(!el)return null;const o={bubbles:true,cancelable:true,clientX:x,clientY:y,button:0,buttons:type.endsWith('down')?1:0,view:window};
  try{if(type!=='click')el.dispatchEvent(new PointerEvent('pointer'+type,{...o,pointerId:9,pointerType:'mouse',isPrimary:true}))}catch(e){}if(type!=='click')el.dispatchEvent(new MouseEvent('mouse'+type,o));else el.dispatchEvent(new MouseEvent('click',o));return el}
 function psPtr(P){const e=psCur();e.style.opacity=1;clearTimeout(PSH.hideT);PSH.hideT=setTimeout(()=>{if(PSH.mode==='ptr')e.style.opacity=.35},4000);
@@ -2590,8 +2591,9 @@ function psPtr(P){const e=psCur();e.style.opacity=1;clearTimeout(PSH.hideT);PSH.
 function psPtrBtn(p){if(p&&!PSH.ptrDown){PSH.ptrDown=psFire('down',PSH.cx,PSH.cy)||true;psRumble(25,70)}else if(!p&&PSH.ptrDown){psFire('up',PSH.cx,PSH.cy);psFire('click',PSH.cx,PSH.cy);PSH.ptrDown=null}}
 function psPtrStick(x,y){if(Math.hypot(x,y)<.12)return;const e=psCur(),sp=900*.016*(Math.hypot(x,y)>.9?1.6:1);PSH.cx=clamp(PSH.cx+x*sp,0,innerWidth-2);PSH.cy=clamp(PSH.cy+y*sp,0,innerHeight-2);e.style.opacity=1;e.style.left=PSH.cx+'px';e.style.top=PSH.cy+'px';clearTimeout(PSH.hideT);PSH.hideT=setTimeout(()=>{if(PSH.mode==='ptr')e.style.opacity=.35},4000);if(PSH.ptrDown)psFire('move',PSH.cx,PSH.cy)}
 async function psOpen(D){try{if(!D.opened)await D.open();PSH.dev=D;PSH.full=false;PSH.ledOK=false;PSH.known=false;PSH.col='';PSH.base={...S.flt,c127:S.flt127};D.oninputreport=psIn;try{await D.receiveFeatureReport(0x05);PSH.full=true}catch(e){}if(last)setTimeout(()=>psLed(last),120);toast('Touchpad PS collegato · 1 dito: cutoff ↔ risonanza ↕ · 2 dita: apri/chiudi = inviluppo, su/giù = decay · clic = filtro originale · tieni premuto e inclina = cutoff');if(DEV.open==='pad')renderDevBar()}catch(e){toast('Non riesco ad aprire il controller PS: '+(e&&e.message||e))}}
-function psInvite(){if(PSH.dev||!navigator.hid)return;const pill=document.querySelector('#devBar .dpl.pad');const b=pill?pill.getBoundingClientRect():{left:innerWidth/2,top:40,width:0,bottom:40};lpXY=[b.left+b.width/2,b.bottom+40];askIco('<span style="font-size:12px;font-weight:600">Collega PS</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9h12a3 3 0 0 1 3 3v3a2 2 0 0 1-3.6 1.2L16 14H8l-1.4 2.2A2 2 0 0 1 3 15v-3a3 3 0 0 1 3-3z"/></svg>','Collega il controller PS per touchpad, tasto microfono, luce e vibrazione',()=>psConnect())}
-async function psConnect(){if(!navigator.hid){toast('Questo browser non può leggere il touchpad (serve Chrome)');return}try{const L=await navigator.hid.requestDevice({filters:[{vendorId:0x054c}]});if(L&&L[0])psOpen(L[0])}catch(e){}}
+let psAsked=false;function psArm(){if(PSH.dev||!navigator.hid||psAsked)return;const go=e=>{document.removeEventListener('pointerdown',go,true);if(PSH.dev||psAsked)return;psAsked=true;toast('Chrome ti chiede il controller: scegli DualSense e premi Collega (serve una volta sola, per touchpad, tasto microfono, luci e vibrazione)');psConnect()};document.addEventListener('pointerdown',go,true)}
+function psInvite(){psArm();if(PSH.dev||!navigator.hid)return;const pill=document.querySelector('#devBar .dpl.pad');const b=pill?pill.getBoundingClientRect():{left:innerWidth/2,top:40,width:0,bottom:40};lpXY=[b.left+b.width/2,b.bottom+40];askIco('<span style="font-size:12px;font-weight:600">Collega PS</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9h12a3 3 0 0 1 3 3v3a2 2 0 0 1-3.6 1.2L16 14H8l-1.4 2.2A2 2 0 0 1 3 15v-3a3 3 0 0 1 3-3z"/></svg>','Collega il controller PS per touchpad, tasto microfono, luce e vibrazione',()=>psConnect())}
+async function psConnect(){if(!navigator.hid){toast('Questo browser non può leggere il touchpad (serve Chrome)');return}try{const L=await navigator.hid.requestDevice({filters:[{vendorId:0x054c}]});if(L&&L[0])psOpen(L[0]);else toast('Controller PS non scelto: puoi collegarlo dal menu 🎮 → Touchpad PS')}catch(e){toast('Collegamento PS: '+(e&&e.message||e))}}
 if(navigator.hid){navigator.hid.getDevices().then(L=>{const D=L.find(x=>x.vendorId===0x054c);if(D)psOpen(D)}).catch(()=>{});
  navigator.hid.addEventListener('connect',e=>{if(e.device.vendorId===0x054c&&!PSH.dev)psOpen(e.device)});
  navigator.hid.addEventListener('disconnect',e=>{if(e.device===PSH.dev){PSH.dev=null;toast('Touchpad PS scollegato')}})}
@@ -2680,7 +2682,7 @@ function poll(){try{
  const dz=v=>Math.abs(v)<.1?0:(v-Math.sign(v)*.1)/.9,ax=gp.axes||[];
  ana={lx:dz(ax[0]||0),ly:dz(ax[1]||0),rx:dz(ax[2]||0),ry:dz(ax[3]||0),lt:gp.buttons[6]?gp.buttons[6].value:0,rt:gp.buttons[7]?gp.buttons[7].value:0};
  const m=CM();
- for(let i=0;i<Math.min(16,gp.buttons.length);i++){if(i===6||i===7)continue;if(PSH.mode==='ptr'){if(i!==0)prevB[i]=gp.buttons[i].pressed;continue}const b=gp.buttons[i],p=b.pressed||b.value>.5;
+ for(let i=0;i<Math.min(16,gp.buttons.length);i++){if(i===6||i===7)continue;if(PSH.mode==='ptr'&&i===0)continue;const b=gp.buttons[i],p=b.pressed||b.value>.5;
   if(p&&!prevB[i]&&padLearnBtn(i)){prevB[i]=p;continue}
   if(FOC.on&&!learn&&[0,1,4,5,12,13,14,15].includes(i)){if(p&&!prevB[i]){FOC.hb=i;FOC.ht=performance.now();try{focBtn(i)}catch(e){console.error(e)}}else if(p&&FOC.hb===i&&i>=12&&performance.now()-FOC.ht>380){FOC.ht=performance.now()-260;try{focBtn(i)}catch(e){console.error(e)}}prevB[i]=p;continue}
   if(CED.on&&!learn&&![6,7,9].includes(i)){if(p&&!prevB[i])try{cedBtn(i)}catch(e){console.error(e)}prevB[i]=p;continue}
@@ -2701,7 +2703,7 @@ function poll(){try{
   if(!p&&prevB[i]&&!learn){try{doUp(m.btn[i],i)}catch(e){console.error(e)}}prevB[i]=p}
  {const g16=gp.buttons[16],p16=!!(g16&&(g16.pressed||g16.value>.5));if(p16&&!prevB[16]&&!learn&&!/Mac/.test(navigator.platform||navigator.userAgent)){try{guideToggle()}catch(e){console.error(e)}}prevB[16]=p16}
  {const b=gp.buttons[17],p=!!(b&&(b.pressed||b.value>.5)),n=performance.now();if(p&&!prevB[17]){if(!padLearnBtn(17))PSH.t17=n}else if(!p&&prevB[17]&&PSH.t17){const held=n-PSH.t17;PSH.t17=0;if(held<350&&!(PSH.tiltEnd&&n-PSH.tiltEnd<80&&held>300))psMode(PSH.mode==='ptr'?'flt':'ptr')}prevB[17]=p}
- if(PSH.mode==='ptr'){const b0=gp.buttons[0],p0=!!(b0&&b0.pressed);psPtrBtn(p0);prevB[0]=p0;psPtrStick(ana.lx,ana.ly);const rs=ana.ry;if(Math.abs(rs)>.2){let el=document.elementFromPoint(PSH.cx,PSH.cy);while(el&&el!==document.body&&!(el.scrollHeight>el.clientHeight+2&&/auto|scroll/.test(getComputedStyle(el).overflowY)))el=el.parentElement;(el&&el!==document.body?el:document.scrollingElement).scrollBy(0,rs*14)}try{velTrig()}catch(e){}return}
+ if(PSH.mode==='ptr'){const b0=gp.buttons[0],p0=!!(b0&&b0.pressed);psPtrBtn(p0);prevB[0]=p0;psPtrStick(ana.lx,ana.ly);ana.lx=0;ana.ly=0}
  PF.speed=speedHold;padMaps(gp);try{FOC.on?focStick():CED.on?cedStick():ED.on?edStick():chainNavStick()}catch(e){console.error(e)}
  [['L',ana.lx,ana.ly],['R',ana.rx,ana.ry]].forEach(([s,x,y])=>{const c=m[s];
   if(c.mode==='wheel'){if(!CED.on&&!(s==='R'&&rStickLearn()))wheelStick(x,y)}
