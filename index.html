@@ -316,7 +316,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 #ask.on{transform:translateX(-50%) translateY(0)}
 #ask.anch{bottom:auto;transform:none;opacity:0;pointer-events:none;transition:opacity .12s}#ask.anch.on{opacity:1;pointer-events:auto;transform:none}
 #ask .q{font-size:14px;color:var(--ink)}#ask .tile{flex:none}#ask button{flex:none}
-#ask.anch{gap:4px;padding:3px 3px 3px 8px;border-radius:10px}#ask.anch .q{display:flex;align-items:center;gap:3px;font-size:15px;font-weight:700;line-height:1}#ask.anch .q svg{width:16px;height:16px}#ask.anch .q .qt{font-size:12px;padding:1px 5px;border-radius:5px;border:1px dashed #8f95a1}#ask.anch button{min-height:0;height:26px;width:28px;padding:0;border-radius:7px;font-size:15px;line-height:1}
+#ask.anch{gap:4px;padding:5px 9px;border-radius:10px;cursor:pointer}#ask.anch:hover{background:#2a2e36;border-color:#4a505a}#ask.anch .q{display:flex;align-items:center;gap:3px;font-size:15px;font-weight:700;line-height:1}#ask.anch .q svg{width:16px;height:16px}#ask.anch .q .qt{font-size:12px;padding:1px 5px;border-radius:5px;border:1px dashed #8f95a1}#ask.anch button{min-height:0;height:26px;width:28px;padding:0;border-radius:7px;font-size:15px;line-height:1}
 #tuner{position:fixed;right:8px;top:64px;z-index:35;width:min(360px,calc(100vw - 16px));background:var(--p2);border:1px solid #2f333b;border-radius:14px;padding:10px 12px 12px;box-shadow:0 18px 50px #000a;display:none}
 #tuner.on{display:block}
 .tplay{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:10px}.tplay button{min-height:34px;font-size:13px;padding:4px 10px}.tplay .seg button{padding:3px 9px}#tnPlayB.on{color:var(--red);border-color:var(--red)}
@@ -734,7 +734,7 @@ body.dragC,body.dragC *{cursor:grabbing!important}
 <div id="padOv" hidden></div>
 <div id="focBadge" hidden>🎮 modalità controller · B esce</div>
 <div id="toast"></div>
-<div id="ask" role="dialog" aria-label="Aggiungi alla catena"><span class="q"></span><button class="pri" data-act="askYes" aria-label="Conferma (Invio)">↵</button></div>
+<div id="ask" role="button" aria-label="Aggiungi alla catena" data-act="askYes"><span class="q"></span></div>
 
 <script>
 {
