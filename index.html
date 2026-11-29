@@ -406,6 +406,7 @@ body.sk #sKeys,body.sk #sRoll,body.sk #sPad,body.sk .full-only{display:none!impo
 .sc .ad:hover{opacity:1;background:rgba(0,0,0,.18)}
 .sc .fit{position:absolute;right:5px;bottom:5px;font-size:11px;font-weight:800}
 .sc.on{box-shadow:0 0 0 2px #fff}
+.sc.press{filter:brightness(1.25);box-shadow:0 0 0 2px #fff,0 0 12px 2px #fff8}
 .sc.edAlt{outline:2px dashed #fff;outline-offset:2px}
 #sugD{font-size:13px;color:var(--mu);min-height:20px;margin-top:8px}
 #sugD b{color:var(--ink)}
@@ -1179,9 +1180,13 @@ function renderSug(){
  sugList=T.map(([iv,t,d,n,w])=>{const o={c:ch((c.r+iv)%12,t),d,n,w:w||'',fit:0};if(X.next)o.fit=sugTab(o.c).some(([iv2,t2])=>same(ch((o.c.r+iv2)%12,t2),X.next))?1:0;return o}).sort((a,b)=>a.n-b.n);
  $('sugFrom').textContent=(X.fill?'Riempi il ? dopo ':'Potrebbe seguire ')+nameOf(c);
  const alt=ED.on&&ED.altFor===ED.cur&&ED.ai>=0?ED.ai:-1;
- $('sug').innerHTML=sugList.map((s,i)=>{const[b,f]=tileCol(s.c);return `<div class="sc g${i===alt?' edAlt':''}${same(s.c,last)&&!X.fill?' on':''}" style="background:${b};color:${f};--c:${b}" data-act="sug" data-lp="sug" data-i="${i}" title="${nameOf(s.c)} · ${s.d} · tensione ${s.n}/5${s.fit?' · porta bene al successivo':''}"><b>${nameOf(s.c)}</b><small>${s.w}</small><i style="width:${s.n*20}%"></i>${s.fit?'<span class="fit" title="porta bene al successivo">↪</span>':''}<span class="ad" data-act="sugadd" data-i="${i}" aria-label="Aggiungi alla catena" title="${X.fill?'Riempi il ?':'Aggiungi alla catena'}">+</span></div>`}).join('');
+ $('sug').innerHTML=sugList.map((s,i)=>{const[b,f]=tileCol(s.c);return `<div class="sc g${i===alt?' edAlt':''}${same(s.c,last)&&!X.fill?' on':''}" style="background:${b};color:${f};--c:${b}" data-act="sug" data-i="${i}" title="${nameOf(s.c)} · ${s.d} · tensione ${s.n}/5${s.fit?' · porta bene al successivo':''}"><b>${nameOf(s.c)}</b><small>${s.w}</small><i style="width:${s.n*20}%"></i>${s.fit?'<span class="fit" title="porta bene al successivo">↪</span>':''}<span class="ad" data-act="sugadd" data-i="${i}" aria-label="Aggiungi alla catena" title="${X.fill?'Riempi il ?':'Aggiungi alla catena'}">+</span></div>`}).join('');
  sugDesc(alt>=0?alt:sugHov);
 }
+/* seguiti: l'accordo suona finché lo tieni premuto (come sulla ruota) */
+let sugP=null,sugPT=0;
+{const g=$('sug');g.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('.ad'))return;const el=e.target.closest('.sc');if(!el)return;const o=sugList[+el.dataset.i];if(!o)return;if(e.pointerType==='mouse')e.preventDefault();sugPT=performance.now();sugP={id:e.pointerId,el};el.classList.add('press');chordDown(o.c)});
+ const up=e=>{if(!sugP||e.pointerId!==sugP.id)return;sugP.el.classList.remove('press');sugP=null;chordUp()};['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,up));g.addEventListener('pointerleave',up)}
 function sugDesc(i){const el=$('sugD');if(!el)return;const s=sugList[i];el.innerHTML=s?`<b>${nameOf(s.c)}</b> · ${roman(s.c)} · ${s.d} · tensione ${s.n}/5${s.fit?' · ↪ porta bene al successivo':''}`:'&nbsp;'}
 {const g=$('sug');g.addEventListener('pointerover',e=>{const el=e.target.closest('.sc');if(!el)return;sugHov=+el.dataset.i;sugDesc(sugHov)});g.addEventListener('pointerleave',()=>{sugHov=-1;const a=ED.on&&ED.altFor===ED.cur?ED.ai:-1;sugDesc(a)})}
 
@@ -2799,7 +2804,7 @@ const ACT={
  octSet:i=>{S.inOct=i-2;retrigger();renderOct();save()},
  lsIns:()=>setArp(false),lsArp:()=>setArp(true),
  wr:()=>{S.wr=!S.wr;wrUI();rollDirty=true;save();if(S.wr)toast('Ogni accordo o nota suonata viene scritta nel piano roll dalla battuta '+(Math.floor(S.cur/16)+1))},
- sug:(i,b)=>{if(b.tagName==='BUTTON')return;const s=sugList[i];if(s)tap(s.c)},
+ sug:(i,b)=>{if(b.tagName==='BUTTON')return;if(performance.now()-sugPT<900)return;const s=sugList[i];if(s)tap(s.c)},
  sugadd:i=>chainAdd(sugList[i].c),
  chainPlay:()=>chain.on?chainStop():chainPlay(),chainWrite:chainWrite,
  edTg:edToggle,edEmp:edEmpty,edDu:i=>edDur(i),
