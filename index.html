@@ -578,7 +578,7 @@ body.dragC,body.dragC *{cursor:grabbing!important}
     <button class="tg" data-act="tuner" id="tunerB" aria-label="Che nota sto cantando?" title="Che nota sto cantando?" style="font-size:15px">♪?</button>
     <div class="devbar" id="devBar"></div>
     <span class="sp"></span>
-    <div class="bpm" id="fltBox" title="Cutoff · trascina (anche con tre dita): a sinistra più, a destra meno · L2 premuto chiude il filtro"><button id="fltDn" aria-label="Cutoff meno">−</button><span id="fltV">100</span><button id="fltUp" aria-label="Cutoff più">+</button></div>
+    <div class="bpm" id="fltBox" style="display:none" title="Cutoff · trascina (anche con tre dita): a sinistra più, a destra meno · L2 premuto chiude il filtro"><button id="fltDn" aria-label="Cutoff meno">−</button><span id="fltV">100</span><button id="fltUp" aria-label="Cutoff più">+</button></div>
     <div class="bpm" id="velBox" title="Velocity · trascina (anche con tre dita): a sinistra più, a destra meno"><button id="velDn" aria-label="Velocity meno">−</button><span id="velV">100</span><button id="velUp" aria-label="Velocity più">+</button></div>
     <div class="hps" id="hps"></div>
     <span class="brk"></span><div class="bpm" id="bpmBox"><button id="bpmDn" aria-label="BPM meno">−</button><span id="bpmV">110</span><button id="bpmUp" aria-label="BPM più">+</button></div>
@@ -2475,6 +2475,7 @@ const RP=[
 /* ---------- PARAMETRI IN ALTO: si trascinano (anche tre dita sul trackpad), a sinistra più, a destra meno ---------- */
 if(S.res127==null)S.res127=Math.round(((S.flt&&S.flt.q)||1-.1)/19.9*127);
 const HP=[
+ {k:'cut',l:'cut',n:'Cutoff',x:0,get:()=>S.flt127==null?100:S.flt127,set:v=>setFlt(v)},
  {k:'res',l:'res',n:'Risonanza',x:0,get:()=>S.res127,set:v=>{S.res127=v;S.flt.q=.1+v/127*19.9;fltLive();ccByName('Risonanza',v)}},
  {k:'env',l:'env',n:'Inviluppo filtro',x:0,get:()=>Math.round(((S.flt.amt||0)+4)/8*127),set:v=>{S.flt.amt=+((v/127)*8-4).toFixed(2);syncSlider('flt.amt',S.flt.amt,'oct');envOut()}},
  {k:'dec',l:'dec',n:'Decay filtro',x:1,get:()=>Math.round((S.flt.d||0)/3*127),set:v=>{S.flt.d=+(v/127*3).toFixed(3);syncSlider('flt.d',S.flt.d,'sec')}},
@@ -2485,10 +2486,10 @@ const HP=[
 function hpUI(){const el=$('hps');if(!el)return;if(!el.childElementCount)el.innerHTML=HP.map(p=>`<span class="hp${p.x?' x2':''}" data-hp="${p.k}" title="${p.n} · trascina: a sinistra più, a destra meno"></span>`).join('');HP.forEach(p=>{const e=el.querySelector(`[data-hp="${p.k}"]`);if(e)e.innerHTML=Math.round(p.get())+`<small> ${p.l}</small>`})}
 let hpToastT=0;
 function hpDrag(el,get,set,name){let st=null;el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();initAudio();st={x:e.clientX,v:get()};el.classList.add('drag');try{el.setPointerCapture(e.pointerId)}catch(_){}});
- el.addEventListener('pointermove',e=>{if(!st)return;const v=clamp(Math.round(st.v-(e.clientX-st.x)/2),0,127);if(v!==Math.round(get())){set(v);hpUI();velUI();save();const n=performance.now();if(name&&n-hpToastT>250){hpToastT=n;toast(name+' '+v)}}});
+ el.addEventListener('pointermove',e=>{if(!st)return;const v=clamp(Math.round(st.v-(e.clientX-st.x)/2),0,127);if(v!==Math.round(get())){set(v);hpUI();velUI();save();const n=performance.now();if(name&&name!=='Cutoff'&&n-hpToastT>250){hpToastT=n;toast(name+' '+v)}}});
  const end=()=>{if(!st)return;st=null;el.classList.remove('drag')};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 function hpInit(){hpUI();HP.forEach(p=>{const e=document.querySelector(`#hps [data-hp="${p.k}"]`);if(e)hpDrag(e,p.get,v=>p.set(v),p.n)});
- const f=$('fltBox'),v=$('velBox');if(f)hpDrag(f,()=>S.flt127==null?100:S.flt127,x=>setFlt(x),null);if(v)hpDrag(v,()=>S.vel||100,x=>setVel(x),null)}
+ const v=$('velBox');if(v)hpDrag(v,()=>S.vel||100,x=>setVel(x),null)}
 /* ---------- VOCODER: la voce (microfono, anche quello del controller PS via USB) suona l'accordo che sta suonando ---------- */
 const VOCV=[
  {n:'Robot classico',w:['sawtooth'],dt:[0],oct:[0],b:16,q:7,sh:1,ns:.15},
@@ -2566,8 +2567,8 @@ function psIn(e){const d=e.data,id=e.reportId;
  if(PSH.mode==='ptr'){psPtr(P)}else{psClick(click,roll,now);if(!PSH.tilt)psTouch(P)}psMic(!!(d.getUint8(o+9)&4),now)}
 function psMic(p,now){if(p&&!PSH.mic){PSH.mic=true;PSH.micT=now;PSH.micL=false}else if(p&&PSH.mic&&!PSH.micL&&now-PSH.micT>550){PSH.micL=true;if(VOC.on)vocVoice(VOC.v+1);else vocPop()}else if(!p&&PSH.mic){PSH.mic=false;if(!PSH.micL)vocToggle()}}
 function psStrumChord(){const c=chNav>=0&&S.chain[chNav]&&!S.chain[chNav].empty&&!S.chain[chNav].gap?S.chain[chNav]:last;if(!c)return null;const ns=(c.ns&&c.ns.length?c.ns:voiced(c,false)).slice().sort((a,b)=>a-b);return{c,ns}}
-function psStrum(P){const X=P.reduce((a,p)=>a+p.x,0)/P.length,C=psStrumChord();if(!C)return;const N=C.ns.length,z=clamp(Math.floor((1-X/1920)*N),0,N-1);if(PSH.sz===z)return;if(PSH.sz==null)show(C.c,C.ns,false);PSH.sz=z;initAudio();playNote(C.ns[z],nowT()+.005,1.4,.9)}
-function psTouch(P){const n=P.length,quiet=!(chain.on||playing||sndNow());if(quiet){if(n!==PSH.n){PSH.n=n;PSH.sz=null;PSH.prev=null}if(n===2)psStrum(P);return}PSH.sz=null;if(!n||n!==PSH.n){PSH.n=n;PSH.prev=n?P.map(p=>({...p})):null;return}
+function psStrum(P){const X=P[0].x,C=psStrumChord();if(!C)return;const N=C.ns.length,f=(1-X/1920)*N,z=clamp(Math.floor(f),0,N-1);if(PSH.sz===z)return;if(PSH.sz!=null&&Math.abs(z-PSH.sz)===1&&Math.abs(f-Math.max(z,PSH.sz))<.12)return;if(PSH.sz==null)show(C.c,C.ns,false);const fr=PSH.sz;PSH.sz=z;initAudio();const L=[];if(fr==null)L.push(z);else{const d=z>fr?1:-1;for(let k=fr+d;k!==z+d;k+=d)L.push(k)}L.forEach((k,j)=>playNote(C.ns[k],nowT()+.005+j*.018,1.4,.9))}
+function psTouch(P){const n=P.length,quiet=!(chain.on||playing||sndNow());if(quiet){if(!n){PSH.n=0;PSH.sz=null;PSH.strum=false;return}if(n===2)PSH.strum=true;PSH.n=n;if(PSH.strum)psStrum(P);return}PSH.sz=null;if(!n||n!==PSH.n){PSH.n=n;PSH.prev=n?P.map(p=>({...p})):null;return}
  const q=PSH.prev;let ch=false;
  if(n===1){const dx=(P[0].x-q[0].x)/1920,dy=(P[0].y-q[0].y)/1080;if(dx){PFC.set(PFC.get()+dx*127*1.1);ch=true}if(dy){PFQ.set(PFQ.get()-dy*12);ch=true}}
  else{const D=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),dd=(D(P)-D(q))/1920,my=((P[0].y+P[1].y)-(q[0].y+q[1].y))/2/1080;if(dd){PFA.set(PFA.get()+dd*10);ch=true}if(my){PFD.set(PFD.get()-my*3);ch=true}}
@@ -2809,7 +2810,7 @@ function fltOut(){const r=Math.round(cutEff());
  if(mOut&&r!==setFlt.last&&!toneMuted()){setFlt.last=r;const c=profCut(curProf()),chn=c.fx?fxCh()-1:mch();if(c.on!=null&&setFlt.on!==mOut.name){setFlt.on=mOut.name;midiSend([0xB0|chn,c.on,127])}midiSend([0xB0|chn,c.cc,Math.round(r*(c.max||127)/127)])}}
 function setFlt(v){S.flt127=clamp(v,0,127);const r=Math.round(S.flt127),n=performance.now();fltOut();
  if(n-fltTT>200){fltTT=n;toast('Cutoff '+r+(r<20?' · chiuso':r>115?' · aperto':''))}velUI();save()}
-function velUI(){const e=$('velV');if(e)e.innerHTML=Math.round(S.vel||100)+'<small style="color:var(--mu)"> vel</small>';const f=$('fltV');if(f)f.innerHTML=Math.round(S.flt127==null?100:S.flt127)+'<small style="color:var(--mu)"> cut</small>'}
+function velUI(){try{hpUI()}catch(e){}const e=$('velV');if(e)e.innerHTML=Math.round(S.vel||100)+'<small style="color:var(--mu)"> vel</small>';const f=$('fltV');if(f)f.innerHTML=Math.round(S.flt127==null?100:S.flt127)+'<small style="color:var(--mu)"> cut</small>'}
 function trigModeUI(){const a=$('velBox'),b=$('fltBox');if(a)a.classList.remove('trg');if(b)b.classList.add('trg')}
 function setVel(v,tt){S.vel=clamp(v,1,127);velUI();save();const n=performance.now();if(tt!==false&&n-velToastT>250){velToastT=n;toast('Velocity '+Math.round(S.vel))}}
 const trigLearn=i=>S.maps.some(M=>M.src.k==='tr'&&M.src.i===i);
