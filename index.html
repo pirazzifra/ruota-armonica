@@ -44,7 +44,8 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--ink)}
 #mk .k.w{height:60px;background:#d9dce2;border:1px solid #0e1013;color:#6a6f7a}
 #mk .k.b{height:36px;background:#22252b;border:1px solid #0e1013;z-index:2}
 #mk .k.on{background:var(--red)!important;color:#fff}
-#mk .k.w.dim{background:#6b6f78;color:#3a3d44}#mk .k.b.dim{background:#0c0d10}
+#mk .k.w.dim{background:#4b4f57;color:#2c2f35}#mk .k.b.dim{background:#0a0b0d}
+#mk .k.w.inc{background:#fff;box-shadow:inset 0 0 0 2px #fff,0 0 10px 2px rgba(255,255,255,.55);z-index:1}#mk .k.b.inc{background:#c9cdd4;box-shadow:0 0 8px 1px rgba(255,255,255,.5)}
 #mk .k{transition:background .08s}
 #mkL{display:none}
 main{max-width:780px;margin:0 auto}
@@ -975,7 +976,7 @@ function updMini(){
  if(mkSt!==36||mkOc!==5)buildMini(36,5);
  const will=new Set();if(uiHarm.length){const oc=S.arp.on?Math.max(1,S.arp.oct||1):1;uiHarm.forEach(m=>{for(let o=0;o<oc;o++)will.add(m+12*o)})}
  const any=will.size>0||Object.keys(cnt).some(m=>cnt[m]>0);
- for(const m in mkEls){const el=mkEls[m],on=cnt[m]>0;el.classList.toggle('on',on);el.classList.toggle('dim',any&&!on&&!will.has(+m))}
+ for(const m in mkEls){const el=mkEls[m],on=cnt[m]>0;el.classList.toggle('on',on);el.classList.toggle('dim',any&&!on&&!will.has(+m));el.classList.toggle('inc',!on&&will.has(+m))}
 }
 function frame(){try{tlHead()}catch(e){}if(dirty){dirty=false;renderSounding();updMini()}if(rollDirty){rollDirty=false;drawRoll()}requestAnimationFrame(frame)}
 /* ---------- TONALITÀ E COLORI DEGLI ACCORDI ---------- */
