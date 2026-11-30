@@ -1034,7 +1034,7 @@ function updMini(){
  const any=will.size>0||Object.keys(cnt).some(m=>cnt[m]>0);
  for(const m in mkEls){const el=mkEls[m],on=cnt[m]>0;el.classList.toggle('on',on);el.classList.toggle('dim',any&&!on&&!will.has(+m));el.classList.toggle('inc',!on&&will.has(+m))}
 }
-function frame(){try{tlHead()}catch(e){}if(dirty){dirty=false;renderSounding();updMini()}if(rollDirty){rollDirty=false;drawRoll();crDirty=true}if(crDirty||chain.on){crDirty=false;try{drawChainRoll()}catch(e){}}requestAnimationFrame(frame)}
+function frame(){try{tlHead()}catch(e){}if(dirty){dirty=false;renderSounding();updMini();rollDirty=true;crDirty=true}if(rollDirty){rollDirty=false;drawRoll();crDirty=true}if(crDirty||chain.on){crDirty=false;try{drawChainRoll()}catch(e){}}requestAnimationFrame(frame)}
 /* ---------- TONALITÀ E COLORI DEGLI ACCORDI ---------- */
 const KSC={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
 const keyPcs=()=>KSC[S.key.m].map(i=>(i+S.key.r)%12);
@@ -1493,7 +1493,7 @@ function chainSetDur(L,i,nb){const c=L[i];if(!c)return;nb=clamp(Math.round(nb),1
  for(let k=L.length-2;k>=0;k--)if(L[k].gap&&L[k+1].gap){L[k].b+=L[k+1].b;L.splice(k+1,1)}}
 function chainAdd(c){if(!c){toast('Suona prima un accordo');return}
  if(!ED.on&&chNav>=0&&S.chain[chNav]&&S.chain[chNav].empty){chainSnapPush();const it={r:c.r,t:c.t,ring:c.ring,ns:voiced(c,false),...playSet(),b:S.chain[chNav].b};S.chain[chNav]=it;save();renderChain();renderSug();toast('? riempito: '+nameOf(c));return}
- chainSnapPush();const ns=voiced(c,false),b=S.chainBeats||4;S.chain.push({r:c.r,t:c.t,ring:c.ring,ns,...playSet(),b});const wrote=rollAppend(ns,b);chainCur=-1;renderChains();if(S.chain.length>64)S.chain.shift();renderChain();save();toast(nameOf(c)+' aggiunto alla catena'+(wrote>=0?' e al piano roll (battuta '+(Math.floor(wrote/16)+1)+')':' · piano roll pieno: allunga la durata per scriverlo'))}
+ chainSnapPush();const ns=voiced(c,false),b=S.chainBeats||4;S.chain.push({r:c.r,t:c.t,ring:c.ring,ns,...playSet(),b});const wrote=-1;chainCur=-1;renderChains();if(S.chain.length>64)S.chain.shift();renderChain();save();toast(nameOf(c)+' aggiunto alla catena'+(wrote>=0?' e al piano roll (battuta '+(Math.floor(wrote/16)+1)+')':' · piano roll pieno: allunga la durata per scriverlo'))}
 let chNav=-1,chNavT=null,chNavA=0,chNavR=0,tlSt=null,tlDrag=null,tlNoClick=false;
 function tlView(){if(ED.on)return edView().map((o,k)=>({c:o.c,k,i:o.p?-1:o.i,p:!!o.p}));return S.chain.map((c,i)=>({c,k:i,i}))}
 function playUI(){const b=$('playB');if(b)b.classList.toggle('live',!!(chain.on||playing))}
@@ -1844,6 +1844,23 @@ function renderStrips(){
 }
 function addLib(c){if(!c){toast('Suona prima un accordo');return}if(S.lib.some(x=>same(x,c))){toast(nameOf(c)+' è già in libreria');return}S.lib.push({r:c.r,t:c.t,ring:c.ring});save();renderStrips();toast(nameOf(c)+' salvato in libreria')}
 
+/* tastiera verticale a sinistra dei piano roll: stessi colori della tastiera grande in alto
+   (a riposo bianchi/neri; mentre suona: tasto suonato rosso, note dell'accordo chiare, le altre scure) */
+const KBC={w:'#d9dce2',b:'#22252b',on:'oklch(.62 .16 25)',wd:'#4b4f57',bd:'#0a0b0d',wi:'#eef0f4',bi:'#8d939e'};
+function kbNow(){const will=new Set();if(uiHarm.length){const oc=(S.arp.on||PV.arp)?Math.max(1,S.arp.oct||1):1;uiHarm.forEach(m=>{for(let o=0;o<oc;o++)will.add(m+12*o)})}return{will,any:will.size>0||Object.keys(cnt).some(m=>cnt[m]>0)}}
+function kbCol(p,K){const b=BLACK.includes(((p%12)+12)%12);if(cnt[p]>0)return KBC.on;if(K.will.has(p))return b?KBC.bi:KBC.wi;if(K.any)return b?KBC.bd:KBC.wd;return b?KBC.b:KBC.w}
+function drawKeys(g,rows,W0){const K=kbNow(),BW=Math.round(W0*.62);g.textBaseline='middle';g.textAlign='right';g.font='700 8px system-ui,sans-serif';
+ for(const r of rows){const pc=((r.p%12)+12)%12;if(BLACK.includes(pc))continue;g.fillStyle=kbCol(r.p,K);g.fillRect(0,r.y,W0-1,r.h)}
+ for(const r of rows){const pc=((r.p%12)+12)%12;if(BLACK.includes(pc)){const up=r.p+1,dn=r.p-1;g.fillStyle=kbCol(up,K);g.fillRect(BW,r.y,W0-1-BW,r.h/2);g.fillStyle=kbCol(dn,K);g.fillRect(BW,r.y+r.h/2,W0-1-BW,r.h/2);g.fillStyle=kbCol(r.p,K);g.fillRect(0,r.y,BW,r.h);g.fillStyle='#0e1013';g.fillRect(BW,r.y,1,r.h)}
+  else if(pc===0||pc===5){g.fillStyle='#0e1013';g.fillRect(0,r.y+r.h-.5,W0-1,1)}
+  if(pc===0&&r.h>=7){g.fillStyle=cnt[r.p]>0?'#fff':'#6a6f7a';g.fillText(nn(r.p),W0-4,r.y+r.h/2)}}
+ g.fillStyle='#0e1013';g.fillRect(W0-1,rows.length?rows[0].y:0,1,rows.length?rows[rows.length-1].y+rows[rows.length-1].h-rows[0].y:0);g.textAlign='left'}
+/* il mio piano roll si adatta in altezza alle note (come quello della catena): righe più alte se lo ingrandisci */
+let rFitLH=null;
+function rFit(H){const busy=pd&&['move','rr','rl','draw','vel'].includes(pd.kind);if(busy&&rFitLH){RH=rFitLH.rh;vy=rFitLH.vy;return}
+ const ns=S.notes.filter(n=>n.s<S.steps);let lo=ns.length?Math.min(...ns.map(n=>n.p))-4:48,hi=ns.length?Math.max(...ns.map(n=>n.p))+4:72;
+ if(hi-lo+1<24){const m=Math.round((hi+lo)/2);lo=m-12;hi=m+11}lo=Math.max(PMIN,lo);hi=Math.min(PMAX,hi);
+ RH=Math.max(4,(H-RU)/(hi-lo+1));vy=PMAX-hi;rFitLH={rh:RH,vy}}
 /* ---------- PIANO ROLL DELLA CATENA (sola lettura) + copia/incolla verso il mio ---------- */
 var crDirty=true,rClip=null,CRD=null;
 function chainRollData(){const L=S.chain,st=chStarts(L),out=[];L.forEach((c,i)=>{if(c.empty||c.gap)return;const s0=st.s[i]*4,l=bOf(c)*4;(c.ns||[]).forEach(p=>out.push({p,s:s0,l,i}))});return{L,st,out}}
@@ -1865,8 +1882,7 @@ function drawChainRoll(){const c=$('rollC');if(!c)return;const W=c.clientWidth,H
   if(i===chNav){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x+1,2,w,BH-4);g.lineWidth=1}
   g.save();g.beginPath();g.rect(x+1,2,w,BH-4);g.clip();g.fillStyle=f;g.fillText(nameOf(ch),x+6,BH/2);g.restore()});
  const b=crBeatNow();if(b>=0){const x=G+(b*4-vx)*cw;if(x>=G){g.fillStyle='#fff';g.fillRect(x,0,2,H)}}
- g.fillStyle='#171a22';g.fillRect(0,0,G,H);g.fillStyle='#B6FF00';g.font='700 9px system-ui,sans-serif';g.fillText('🔒',8,BH/2+1);
- g.fillStyle='#8f97ab';g.font='9px system-ui,sans-serif';for(let p=hi;p>=lo;p--){if(((p%12)+12)%12===0)g.fillText(nn(p),3,BH+(hi-p)*rh+rh/2)}}
+ g.fillStyle='#171a22';g.fillRect(0,0,G,H);{const kr=[];for(let p=hi;p>=lo;p--)kr.push({p,y:BH+(hi-p)*rh,h:rh});drawKeys(g,kr,G)}g.fillStyle='#B6FF00';g.font='700 9px system-ui,sans-serif';g.textBaseline='middle';g.fillText('🔒',8,BH/2+1);}
 function crIdxAt(ox){const{L,st}=chainRollData(),s=vx+(ox-G)/S.zoom;return st.s.findIndex((b,j)=>!L[j].gap&&s>=b*4&&s<(b+bOf(L[j]))*4)}
 function clipOfChord(c){return{name:nameOf(c),notes:(c.ns||[]).map(p=>({p,s:0,l:bOf(c)*4,v:100}))}}
 function crCopy(all){if(all){const{out}=chainRollData();if(!out.length){toast('La catena è vuota');return}const a=Math.min(...out.map(n=>n.s));rClip={name:'tutta la catena',notes:out.map(n=>({p:n.p,s:n.s-a,l:n.l,v:100}))}}
@@ -1889,7 +1905,7 @@ function rPasteAt(at,clip){clip=clip||rClip;if(!clip||!clip.notes.length){toast(
 document.querySelectorAll('.rsz').forEach(h=>{const k=h.dataset.k,cvx=$(k==='hC'?'rollC':'roll'),mn=k==='hC'?80:180;S.ui=S.ui||{};if(S.ui[k])cvx.style.height=S.ui[k]+'px';
  h.addEventListener('pointerdown',e=>{h.setPointerCapture(e.pointerId);const y0=e.clientY,h0=cvx.clientHeight;const mv=ev=>{const v=clamp(h0+ev.clientY-y0,mn,800);cvx.style.height=v+'px';S.ui[k]=v;rollDirty=true;crDirty=true};const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);clampView();save()};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)})});
 /* ---------- PIANO ROLL ---------- */
-const PMIN=24,PMAX=96,RH=14,RU=22,G=40;let vx=0,vy=PMAX-79;const undo=[];
+const PMIN=24,PMAX=96,RU=22,G=40;let RH=14;let vx=0,vy=PMAX-79;const undo=[];
 const cv=$('roll');
 const VHt=()=>S.rVel===false?0:64;
 const dims=()=>({W:cv.clientWidth,H:cv.clientHeight-VHt(),FH:cv.clientHeight});
@@ -1898,6 +1914,7 @@ function follow(){if(!playing||curStep<0)return;const{W}=dims(),vis=(W-G)/S.zoom
 function drawRoll(){
  const{W,H,FH}=dims(),dpr=window.devicePixelRatio||1;if(!W)return;
  if(rSel.size)for(const n of rSel)if(!S.notes.includes(n))rSel.delete(n);
+ rFit(H);
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(FH*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(FH*dpr)}
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,FH);g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
  const cw=S.zoom,tot=S.steps,sp=scalePcs(),top=PMAX-Math.floor(vy),offY=(vy%1)*RH,rows=Math.ceil((H-RU)/RH)+1;
@@ -1915,10 +1932,7 @@ function drawRoll(){
  if(rBox){const bx=Math.min(rBox.x0,rBox.x1),by=Math.min(rBox.y0,rBox.y1),bw=Math.abs(rBox.x1-rBox.x0),bh=Math.abs(rBox.y1-rBox.y0);g.fillStyle='rgba(200,215,255,.10)';g.fillRect(bx,by,bw,bh);g.strokeStyle='rgba(230,238,255,.85)';g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(bx+.5,by+.5,bw,bh);g.setLineDash([])}
  const cx=G+(S.cur-vx)*cw;
  if(S.wr&&cx>=G){g.strokeStyle='#e04848';g.setLineDash([4,4]);g.lineWidth=2;g.beginPath();g.moveTo(cx,RU);g.lineTo(cx,H);g.stroke();g.setLineDash([])}
- g.fillStyle='#171a22';g.fillRect(0,RU,G,H);g.font='9px system-ui,sans-serif';g.textBaseline='middle';g.textAlign='left';
- for(let i=0;i<rows;i++){const p=top-i,y=RU+i*RH-offY,pc=((p%12)+12)%12,on=cnt[p]>0;
-  if(on){g.fillStyle=HC(pc,90,62);g.fillRect(0,y,G,RH)}else if(BLACK.includes(pc)){g.fillStyle='#0f1015';g.fillRect(0,y,G-10,RH)}
-  if(pc===0||sp.includes(pc)){g.fillStyle=on?'#14110c':pc===0?'#eceff5':'#8f97ab';g.fillText(pc===0?nn(p):IT[pc],3,y+RH/2)}}
+ g.fillStyle='#171a22';g.fillRect(0,RU,G,H);{const kr=[];for(let i=0;i<rows;i++){const p=top-i,y=RU+i*RH-offY;if(y>H||p<PMIN)break;kr.push({p,y,h:Math.min(RH,H-y)})}drawKeys(g,kr,G)}
  g.fillStyle='#1d2029';g.fillRect(0,0,W,RU);g.font='600 11px system-ui,sans-serif';
  for(let b=0;b<tot/16;b++){const x=G+(b*16-vx)*cw;if(x>W||x+16*cw<G)continue;g.fillStyle='#eceff5';g.fillText(String(b+1),x+4,RU/2)}
  if(cx>=G){g.fillStyle=S.wr?'#e04848':'#8f97ab';g.beginPath();g.moveTo(cx-6,2);g.lineTo(cx+6,2);g.lineTo(cx,RU-3);g.fill()}
@@ -2006,7 +2020,7 @@ window.addEventListener('keydown',e=>{if(!rFocus)return;const t=e.target;if(t&&(
  else if(e.shiftKey){const d=k==='ArrowRight'?sn:-sn;G2.forEach(n=>n.l=clamp(n.l+d,1,S.steps-n.s))}
  else{const d=k==='ArrowRight'?sn:-sn;G2.forEach(n=>n.s=clamp(n.s+d,0,S.steps-n.l))}
  rollDirty=true;save()},{capture:true});
-cv.addEventListener('wheel',e=>{e.preventDefault();const h=e.shiftKey?e.deltaY:e.deltaX,v=e.shiftKey?0:e.deltaY;vx+=h/S.zoom;vy+=v/RH;clampView();rollDirty=true},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();vx+=(e.deltaX||e.deltaY)/S.zoom;clampView();rollDirty=true},{passive:false});
 window.addEventListener('keydown',e=>{const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;
  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){e.preventDefault();e.stopImmediatePropagation();if(lastEdit==='roll'&&undo.length)ACT.undo();else if(CHU.length)chainUndo();else if(undo.length)ACT.undo();else toast('Niente da annullare');return}
  const mod=e.metaKey||e.ctrlKey,kk=(e.key||'').toLowerCase(),txtSel=String(window.getSelection&&getSelection()||'').length>0;
