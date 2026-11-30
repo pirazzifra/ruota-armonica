@@ -571,7 +571,8 @@ body.dragC,body.dragC *{cursor:grabbing!important}
 .swb:hover{transform:scale(1.15)}
 #sug .sc,#histS .hc2{position:relative}
 #histS .hc2 .swb{right:-4px;bottom:auto;top:-6px;width:18px;height:18px;font-size:11px}
-.blk.swT{outline:2.5px dashed #B6FF00;outline-offset:-3px}
+.blk.swT{outline:2.5px dashed #B6FF00;outline-offset:-3px;animation:swBlink 2.8s ease-in-out infinite}
+@keyframes swBlink{0%,100%{filter:none}50%{filter:brightness(.35) saturate(.7)}}
 #swBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 #swBar[hidden]{display:none}
 #swBar .swp{background:#B6FF00;color:#1b2400;border-radius:14px;padding:3px 10px;font-weight:700;font-size:12px;cursor:pointer}
@@ -1478,6 +1479,7 @@ function chainUndo(){const u=CHU.pop();if(!u){toast('Niente da annullare');retur
 /* durata di ogni accordo in battiti (.b); le catene vecchie hanno tutti la stessa durata (.beats) */
 if(!S.meter)S.meter=4;if(S.chTr==null)S.chTr=0;
 const bOf=c=>c&&c.b>0?c.b:(S.chainBeats||4);
+const bTxt=b=>String(b).replace('.',',')+(b===1?' battito':' battiti');
 function fixB(L,def){(L||[]).forEach(c=>{if(c&&!(c.b>0))c.b=def||S.chainBeats||4});return L}
 fixB(S.chain,S.chainBeats);(S.chains||[]).forEach(x=>fixB(x.items,x.beats||4));
 const rowB=()=>4*(S.meter||4);
@@ -1486,7 +1488,7 @@ const chTot=L=>L.reduce((a,c)=>a+bOf(c),0);
 const mkEmpty=b=>({r:0,t:'maj',ring:'M',ns:[],empty:true,b:b||S.chainBeats||4});
 const mkGap=b=>({r:0,t:'maj',ring:'M',ns:[],empty:true,gap:true,b});
 /* durata di un accordo in catena: accorciandolo resta uno spazio vuoto (pausa) e gli accordi dopo non si spostano; allungandolo prima si mangia lo spazio, poi spinge avanti */
-function chainSetDur(L,i,nb){const c=L[i];if(!c)return;nb=clamp(Math.round(nb),1,64);const d=nb-bOf(c);if(!d)return;c.b=nb;const nx=L[i+1];
+function chainSetDur(L,i,nb){const c=L[i];if(!c)return;nb=clamp(Math.round(nb*2)/2,.5,64);const d=nb-bOf(c);if(!d)return;c.b=nb;const nx=L[i+1];
  if(d<0){if(i<L.length-1){if(nx&&nx.gap)nx.b+=-d;else L.splice(i+1,0,mkGap(-d))}}
  else if(nx&&nx.gap){const t=Math.min(d,nx.b);nx.b-=t;if(nx.b<=0)L.splice(i+1,1)}
  for(let k=L.length-1;k>=0&&L[k].gap;k--)L.pop();
@@ -1540,7 +1542,7 @@ function tlBeat(x,y){const rows=[...$('tl').querySelectorAll('.tlr')];if(!rows.l
   if(ru){e.preventDefault();const b=Math.floor(tlBeat(e.clientX,e.clientY));tlDrag={mode:'ru',b,id:e.pointerId};chainFrom(b);return}
   if(bk&&!ED.on)tlDrag={mode:'mv',k:+bk.dataset.k,x:e.clientX,y:e.clientY,on:false,id:e.pointerId}});
  window.addEventListener('pointermove',e=>{const d=tlDrag;if(!d||e.pointerId!==d.id)return;
-  if(d.mode==='rs'){e.preventDefault();const nb=clamp(Math.round(tlBeat(e.clientX,e.clientY)-d.s),1,64);if(nb!==d.cur){d.cur=nb;if(d.base){const L=d.base.map(chainSnap);chainSetDur(L,d.i,nb);S.chain=L;d.obj=L[d.i]}else d.obj.b=nb;d.moved=nb!==d.b0;renderChain();toast(nameOf(d.obj)+': '+nb+(nb===1?' battito':' battiti'))}return}
+  if(d.mode==='rs'){e.preventDefault();const nb=clamp(Math.round((tlBeat(e.clientX,e.clientY)-d.s)*2)/2,.5,64);if(nb!==d.cur){d.cur=nb;if(d.base){const L=d.base.map(chainSnap);chainSetDur(L,d.i,nb);S.chain=L;d.obj=L[d.i]}else d.obj.b=nb;d.moved=nb!==d.b0;renderChain();toast(nameOf(d.obj)+': '+bTxt(nb))}return}
   if(d.mode==='ru'){const b=Math.floor(tlBeat(e.clientX,e.clientY));if(b!==d.b){d.b=b;chainFrom(b)}return}
   if(d.mode==='mv'){if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;d.on=true;const c=S.chain[d.k];if(!c){tlDrag=null;return}const g=document.createElement('div');g.className='tlg';g.setAttribute('style',c.empty?'background:#2a2e36;color:#fff':tileSt(c));g.textContent=nameOf(c)+(chSel.size>1&&chSel.has(d.k)?'  +'+(chSel.size-1):'');document.body.appendChild(g);d.g=g;renderTL()}
    e.preventDefault();d.g.style.left=(e.clientX+10)+'px';d.g.style.top=(e.clientY-16)+'px';const b=tlBeat(e.clientX,e.clientY),st=chStarts(S.chain);let t=st.s.findIndex((s0,j)=>b>=s0&&b<s0+bOf(S.chain[j]));if(t<0)t=S.chain.length-1;d.t=t;
@@ -1629,7 +1631,7 @@ function edShow(){renderChain();const el=document.querySelector('#tl .edc,#tl .i
 /* salto di riga nella timeline: l'accordo che sta sotto/sopra nella stessa colonna */
 function tlRowJump(L,i,d){const st=chStarts(L),R=rowB(),x=(st.s[i]||0)+d*R;if(x<0||x>=st.T)return i;const j=st.s.findIndex((s0,k)=>x>=s0&&x<s0+bOf(L[k]));return j<0?i:j}
 function edDur(d){if(!ED.on)return;let o=null;if(ED.prov&&ED.pi)o=ED.pi;else{const p=edPos();if(!p.ins)o=S.chain[p.pos]}if(!o){toast('Metti il cursore su un accordo');return}
- const nb=clamp(bOf(o)+d,1,64);if(nb===bOf(o)){toast('Durata minima 1 battito');return}if(o!==ED.pi){chainSnapPush();chainSetDur(S.chain,S.chain.indexOf(o),nb)}else o.b=nb;save();renderChain();toast(nameOf(o)+': '+nb+(nb===1?' battito':' battiti'))}
+ const nb=clamp(bOf(o)+d*.5,.5,64);if(nb===bOf(o)){toast('Durata minima mezzo battito');return}if(o!==ED.pi){chainSnapPush();chainSetDur(S.chain,S.chain.indexOf(o),nb)}else o.b=nb;save();renderChain();toast(nameOf(o)+': '+bTxt(nb))}
 function edEmpty(){if(!ED.on)return;const p=edPos();edDrop();const pos=p.ins?p.pos:p.pos+1;chainSnapPush();S.chain.splice(pos,0,mkEmpty());ED.cur=2*pos+1;ED.altFor=-1;save();renderSug();edShow();toast('“?” vuoto inserito: '+PL('RB')+' o la ruota per riempirlo, '+PL('B')+' per tenerlo')}
 function edSetProv(c,info){const p=edPos();ED.prov=p;ED.pi=edItem(c,p.ins?null:S.chain[p.pos]);last=ED.pi;ED.seen=last;show(ED.pi,ED.pi.ns,false);renderSug();paintWheel();edShow();
  toast((p.ins?'Provvisorio: ':'Al posto di '+nameOf(S.chain[p.pos])+': ')+nameOf(c)+(info?' · '+info:''))}
@@ -3178,7 +3180,7 @@ const ACT={
   if(tlMods.shift&&chNav>=0&&chNav!==i){const a=Math.min(chNav,i),z=Math.max(chNav,i);chSel=new Set();for(let k=a;k<=z;k++)chSel.add(k);renderChain();toast(chSel.size+' accordi scelti: trascinali, Canc per toglierli, Cmd+D per duplicarli');return}
   if(tlMods.meta&&chNav>=0){if(chSel.size<2)chSel=new Set([chNav]);chSel.has(i)?chSel.delete(i):chSel.add(i);if(!chSel.has(chNav))chNav=[...chSel][0]??-1;renderChain();toast(chSel.size+' accordi scelti');return}
   chSel=new Set([i]);chNav=i;if(!c.empty){last=c;chordPreview(c);show(c,c.ns,false)}else toast('“?” scelto: + su un seguito per riempirlo');renderSug();renderChain();if(CED.on){CED.i=i;cedRender()}},
- selB:d=>{const c=S.chain[chNav];if(!c)return;const nb=clamp(bOf(c)+d,1,64);if(nb===bOf(c))return;chainSnapPush();if(c.gap)c.b=nb;else chainSetDur(S.chain,chNav,nb);save();renderChain()},
+ selB:d=>{const c=S.chain[chNav];if(!c)return;const nb=clamp(bOf(c)+d*.5,.5,64);if(nb===bOf(c))return;chainSnapPush();if(c.gap)c.b=nb;else chainSetDur(S.chain,chNav,nb);save();renderChain()},
  selN:d=>ACT.slotn(chNav,{dataset:{d}}),selArp:i=>{const c=S.chain[chNav];if(!c||c.empty)return;const on=!!+i;if(!!(c.arp&&c.arp.on)===on)return;chainSnapPush();c.arp={...(c.arp||{mode:S.arp.mode}),on};if(chain.on&&chain.i===chNav){chainApply(c);if(on){latch=c.ns;RT.sig=''}}save();renderChain();toast(nameOf(c)+(on?': in catena suona in arpeggio':': in catena suona tutto insieme'))},
  selX:()=>{chMulti=false;chSel.clear();chNav=-1;renderChain();renderSug()},cedOpen:()=>{if(CED.on)cedToggle();else cedToggle()},
  choke:()=>{S.choke=!S.choke;save();chokeUI();toast(S.choke?'Choke acceso: ogni accordo nuovo ferma subito quello prima':'Choke spento: gli accordi possono sovrapporsi')},
