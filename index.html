@@ -583,6 +583,7 @@ body.dragC,body.dragC *{cursor:grabbing!important}
 .bm .mi.on{background:#B6FF00;color:#1b2400}
 .bm .mi .cnt{display:flex;align-items:center;gap:6px}
 .bm .mi .cnt button{min-width:26px;height:24px;padding:0}
+.bm .rwI{display:flex}
 .bm .mh{font-weight:800;padding:4px 9px 6px;font-size:13px}
 </style>
 </head>
@@ -911,7 +912,7 @@ function detect(ps){
  for(const r of [bass,...pcs.filter(p=>p!==bass)])for(const t of TORD){const set=new Set(TYPES[t].iv.map(i=>(r+i)%12));if(set.size===pcs.length&&pcs.every(p=>set.has(p)))return ch(r,t)}
  return null;
 }
-if(!S.key)S.key={r:0,m:'maj'};if(!S.vc)S.vc={mode:'fixed',center:57,spread:1,strum:0,vl:false};if(!S.mig3){S.mig3=1;S.vc.mode='fixed';S.vc.vl=false}if(!Array.isArray(S.chain))S.chain=[];if(!S.chainBeats)S.chainBeats=4;S.wr=false;if(!Array.isArray(S.chains))S.chains=[];if(!S.mig1){S.mig1=1;S.arp.oct=1;S.nAdj=0;S.fam=0;S.inv=0;if(S.arp.L)S.arp.L.o=S.arp.L.o.map(()=>0)}if(!S.loopBeats)S.loopBeats=2;if(S.nAdj==null)S.nAdj=0;if(S.inv==null)S.inv=0;S.arp.swing=0;
+if(!S.key)S.key={r:0,m:'maj'};if(!S.vc)S.vc={mode:'fixed',center:57,spread:1,strum:0,vl:false};if(!S.mig3){S.mig3=1;S.vc.mode='fixed';S.vc.vl=false}if(!Array.isArray(S.chain))S.chain=[];if(!S.chainBeats)S.chainBeats=4;S.wr=false;if(!Array.isArray(S.chains))S.chains=[];if(!S.mig1){S.mig1=1;S.arp.oct=1;S.nAdj=0;S.fam=0;S.inv=0;if(S.arp.L)S.arp.L.o=S.arp.L.o.map(()=>0)}if(!S.mig61){S.mig61=1;S.fam=0}if(!S.loopBeats)S.loopBeats=2;if(S.nAdj==null)S.nAdj=0;if(S.inv==null)S.inv=0;S.arp.swing=0;
 S.lib=S.lib.filter(c=>TYPES[c.t]);S.hist=S.hist.filter(c=>TYPES[c.t]);
 /* ---------- AUDIO ---------- */
 let ctx,master,out,sdG,srG,dly,dlyFb,rev,pf,pdrv,appMute=false;
@@ -1084,12 +1085,14 @@ function wheelLayout(){const v=S.wview,L=[];
  return L}
 const segEl=[];
 function segChord(sg){if(sg.diat)return ch(sg.root,sg.q,sg.ring==='M'?'M':sg.ring);return ch(sg.root,(sg.ring==='M'?EXT_M:sg.ring==='m'?EXT_m:EXT_d)[S.fam||0],sg.ring)}
+function wLab(sg){if(sg.diat||sg.note)return sg.lab;const c=segChord(sg),s0=TYPES[c.t].s,base=sg.ring==='m'?'m':sg.ring==='d'?'°':'';if(s0===base)return sg.lab;const sub=sg.ring==='m'&&s0.startsWith('m')?s0.slice(1):s0;return IT[sg.root]+(sg.ring==='m'?'m':'')+`<tspan font-size="${(RR[sg.ring][3]*.62).toFixed(1)}">${sub}</tspan>`}
+let WFAM=0;
 function buildWheel(){
- const w=$('wheel');WSEG=wheelLayout();let h='';segEl.length=0;
+ const w=$('wheel');WFAM=S.fam||0;WSEG=wheelLayout();let h='';segEl.length=0;
  WSEG.forEach((sg,k)=>{const big=sg.diat;
   h+=`<g data-k="${k}"><path d="${arc(sg.r1,sg.r2,sg.a0,sg.a1)}" stroke="#0e1013" stroke-width="2.5"/>`+
    (big?`<text x="${sg.cx.toFixed(1)}" y="${(sg.cy+2).toFixed(1)}" font-size="17" font-weight="700" text-anchor="middle">${sg.lab}</text><text x="${sg.cx.toFixed(1)}" y="${(sg.cy+20).toFixed(1)}" font-size="10" font-weight="600" text-anchor="middle" opacity=".8">${sg.sub}</text>`
-   :`<text x="${sg.cx.toFixed(1)}" y="${(sg.cy+RR[sg.ring][3]*.34).toFixed(1)}" font-size="${RR[sg.ring][3]}" font-weight="700" text-anchor="middle">${sg.lab}</text>`)+`</g>`});
+   :`<text x="${sg.cx.toFixed(1)}" y="${(sg.cy+RR[sg.ring][3]*.34).toFixed(1)}" font-size="${RR[sg.ring][3]}" font-weight="700" text-anchor="middle">${wLab(sg)}</text>`)+`</g>`});
  const cr=(S.wview==='diat'||S.single)?54:40;
  h+=`<g id="ctr"><circle r="${cr}" fill="#0e1013"/><text y="${-cr*.3}" font-size="${cr>45?8:6}" fill="#8f95a1" text-anchor="middle" letter-spacing="1.2">TONALITÀ</text><text id="ctrN" y="${cr*.18}" font-size="${cr>45?18:14}" font-weight="700" fill="#e9ebef" text-anchor="middle">Do</text><text y="${cr*.6}" font-size="${cr>45?9:7}" fill="#8f95a1" text-anchor="middle">■ stop</text></g>`;
  w.innerHTML=h;
@@ -1114,7 +1117,7 @@ const sndNow=()=>!!(held.length||latch||pulse||xHeld||pressing>0);
 
 setInterval(()=>{const v=sndNow()+'|'+(playC?playC.r+playC.ring:'')+'|'+chain.on+chain.i+'|'+S.chain.length;if(v!==sndWas){sndWas=v;try{paintWheel()}catch(e){}}},120);
 function paintWheel(){if(!segEl.length)return;$('ctrN').textContent=IT[S.key.r]+(S.key.m==='min'?'m':'');
- if(S.wview==='diat'&&segEl.length&&WSEG[0]&&WSEG[0].root!==diat(1).r)return buildWheel();
+ if(S.wview==='diat'&&segEl.length&&WSEG[0]&&WSEG[0].root!==diat(1).r)return buildWheel();if(WFAM!==(S.fam||0)&&S.wview!=='diat'&&!S.single)return buildWheel();
  let selG=null;
  WSEG.forEach((sg,k)=>{const g=segEl[k];if(!g)return;const tri=ch(sg.root,sg.q,sg.ring),press=g.classList.contains('press'),sel=segSel(sg);
   const[b,f]=tileCol(tri,sel||press);const p=g.querySelector('path');
@@ -1210,7 +1213,7 @@ function chordPreview(c){initAudio();pvStop();const tok=PV.tok,ns=c.ns||[],t0=no
 function strumPlay(ns,t,dur,vel=1){const st=(S.vc.strum||0)/1000;chokeAt(t);chordColl++;try{ns.forEach((m,q)=>playNote(m,t+q*st,Math.max(.05,dur-q*st*.5),vel))}finally{chordColl--}}
 let playC=null,sndWas=null;
 function chordDown(c,hist=true){
- initAudio();pvStop();last=c;playC={r:c.r,ring:ringOf(c)};pressing++;if(c.t in FAM)S.fam=FAM[c.t];renderSug();if(hist)pushHist(c);const ns=liveNotes(c);show(c,ns,false);
+ initAudio();pvStop();last=c;playC={r:c.r,ring:ringOf(c)};pressing++;renderSug();if(hist)pushHist(c);const ns=liveNotes(c);show(c,ns,false);
  if(S.wr)writeNotes(ns);
  uiHarm=ns;dirty=true;
  if(S.arp.on){chokeAt(nowT()+.005);latch=ns;pulse=null;RT.sig='';startClock();return}
@@ -3126,6 +3129,7 @@ const ACT={
  skLoad:i=>{const x=S.skList[i];if(!x)return;skStop();S.skCur={notes:x.notes.map(n=>({...n})),len:x.len};save();skUI()},
  skDel:i=>{S.skList.splice(i,1);save();skUI()},
  bm:(i,b)=>bmOpen(i,b),bmEdit:()=>{const i=BM.i;bmClose();if(!S.chain[i])return;chSel=new Set([i]);chNav=i;renderChain();if(CED.on){CED.i=i;cedRender()}else cedToggle()},
+ bmRw:()=>{const i=BM.i,xy=BM.xy||[innerWidth/2,innerHeight/2];bmClose();nkOpen(i,xy)},
  bmDup:()=>{const i=BM.i;bmClose();ACT.slotdup(i)},bmDel:()=>{const i=BM.i;bmClose();if(SW&&SW.i===i)SW=null;else if(SW&&SW.i>i)SW.i--;ACT.slotx(i)},
  bmB:d=>{const i=BM.i;if(!S.chain[i])return;chNav=i;chSel=new Set([i]);ACT.selB(d);bmRender()},
  bmMulti:()=>{const i=BM.i;bmClose();chMulti=true;chNav=i;chSel=new Set([i]);renderChain();toast('Selezione multipla: clicca gli altri accordi da aggiungere · Esc per uscire')},
@@ -3135,7 +3139,8 @@ const ACT={
  midiTest:()=>{if(!mOut){toast('Scegli prima un synth in “MIDI out”');return}const c=mch();try{mOut.send([0x90|c,60,110]);mOut.send([0x80|c,60,0],performance.now()+500)}catch(e){}toast('Do inviato sul canale '+(c+1))}
 };
 /* ---------- v61: menu ⋯ degli accordi in catena + modalità switch ---------- */
-let SW=null,chMulti=false;const BM={i:-1};
+let SW=null,chMulti=false;const BM={i:-1,xy:null};
+const RW_ICO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="15" height="12" rx="1.5" stroke-width="1.8"/><path d="M6 9v7M10 9v7M14 9v7" stroke-width="2.4"/><path d="M14 4l3-2 4 4-7 7-4 1 1-4z" stroke-width="1.8" fill="#0e1013"/></svg>';
 const swCol=c=>{const k=keyPcs(),n=chPcs(c).filter(p=>!k.includes(p)).length;return n===0?'#B6FF00':n===1?'#c9ccd2':'#ff8a5c'};
 const swIco=(src,i,c)=>`<span class="swb" data-act="swDo" data-src="${src}" data-i="${i}" style="--sw:${swCol(c)}" title="Metti ${nameOf(c)} al posto di ${SW&&S.chain[SW.i]?nameOf(S.chain[SW.i]):''}">⇄</span>`;
 function swRefresh(){renderChain();renderSug();hsSig='';renderStrips();paintWheel()}
@@ -3152,12 +3157,11 @@ function swDo(src,i){if(!SW)return;const ti=SW.i,t=S.chain[ti];if(!t){SW=null;sw
  if(src==='ch'){if(i===ti||!S.chain[i])return;chainSnapPush();const A=S.chain[ti],B=S.chain[i],ba=A.b,bb=B.b;S.chain[ti]=B;S.chain[i]=A;B.b=ba;A.b=bb;chNav=ti;chSel=new Set([ti]);save();swRefresh();const n=S.chain[ti];if(!n.empty){last=n;chordPreview(n);show(n,n.ns,false)}toast(nameOf(A)+' e '+nameOf(B)+' scambiati · Cmd+Z annulla');return}
  const c=src==='w'?(WSEG[i]?segChord(WSEG[i]):null):src==='sug'?(sugList[i]&&sugList[i].c):src==='hist'?S.hist[i]:null;if(!c)return;
  chainSnapPush();let it;
- if(t.empty){it={r:c.r,t:c.t,ring:c.ring,ns:voiced(c,false),...playSet(),b:t.b}}
- else{it=chainSnap(t);it.r=c.r;it.t=c.t;it.ring=c.ring;delete it.cust;delete it.custX;delete it.base0;it.nAdj=0;it.ns=voicedWith(it)}
+ it={r:c.r,t:c.t,ring:c.ring,ns:voiced(c,false),...playSet(),b:t.b};if(!t.empty&&t.arp)it.arp={...t.arp}
  const old=nameOf(t);S.chain[ti]=it;chNav=ti;chSel=new Set([ti]);save();swRefresh();last=it;chordPreview(it);show(it,it.ns,false);toast(nameOf(it)+' al posto di '+old+' · Cmd+Z annulla')}
 function bmRender(){const c=S.chain[BM.i],P=$('blkM');if(!c){bmClose();return}
- P.innerHTML=`<div class="mh">${BM.i+1} · ${nameOf(c)}</div>`+(c.empty?'':`<div class="mi" data-act="bmEdit">Modifica <span>✎</span></div>`)+`<div class="mi" data-act="bmDup">Duplica <span>⧉</span></div><div class="mi" data-act="bmDel">Togli <span>✕</span></div><div class="mi">Durata <span class="cnt"><button data-act="bmB" data-i="-1" aria-label="Più corto">−</button><b>${bOf(c)}</b><button data-act="bmB" data-i="1" aria-label="Più lungo">+</button></span></div><div class="mi" data-act="bmMulti">Selezione multipla <span>▣</span></div>`+(c.empty?'':`<div class="mi" data-act="bmMidi">MIDI <span>↓</span></div>`)+`<div class="mi${SW&&SW.i===BM.i?' on':''}" data-act="bmSw">Switch <span>⇄</span></div>`}
-function bmOpen(i,b){const P=$('blkM');if(!P.hidden&&BM.i===i){bmClose();return}BM.i=i;bmRender();P.hidden=false;const r=b.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=clamp(r.right-w,8,innerWidth-w-8)+'px';P.style.top=(r.bottom+4+h<innerHeight-8?r.bottom+4:Math.max(8,r.top-h-4))+'px'}
+ P.innerHTML=`<div class="mh">${BM.i+1} · ${nameOf(c)}</div>`+(c.empty?'':`<div class="mi" data-act="bmEdit">Modifica <span>✎</span></div>`)+(c.empty?'':`<div class="mi" data-act="bmRw">Riscrivi <span class="rwI">${RW_ICO}</span></div>`)+`<div class="mi" data-act="bmDup">Duplica <span>⧉</span></div><div class="mi" data-act="bmDel">Togli <span>✕</span></div><div class="mi">Durata <span class="cnt"><button data-act="bmB" data-i="-1" aria-label="Più corto">−</button><b>${bOf(c)}</b><button data-act="bmB" data-i="1" aria-label="Più lungo">+</button></span></div><div class="mi" data-act="bmMulti">Selezione multipla <span>▣</span></div>`+(c.empty?'':`<div class="mi" data-act="bmMidi">MIDI <span>↓</span></div>`)+`<div class="mi${SW&&SW.i===BM.i?' on':''}" data-act="bmSw">Switch <span>⇄</span></div>`}
+function bmOpen(i,b){const P=$('blkM');if(!P.hidden&&BM.i===i){bmClose();return}BM.i=i;{const r=b.getBoundingClientRect();BM.xy=[r.left,r.bottom]}bmRender();P.hidden=false;const r=b.getBoundingClientRect(),w=P.offsetWidth,h=P.offsetHeight;P.style.left=clamp(r.right-w,8,innerWidth-w-8)+'px';P.style.top=(r.bottom+4+h<innerHeight-8?r.bottom+4:Math.max(8,r.top-h-4))+'px'}
 function bmClose(){const P=$('blkM');if(P)P.hidden=true;BM.i=-1}
 /* MIDI di un accordo: file .mid con le note dell'accordo per la sua durata */
 function chordMid(c){if(!c||c.empty)return;const D=480,len=D*bOf(c),ns=(c.ns||[]).slice(),vlq=n=>{const o=[n&127];while(n>>=7)o.unshift((n&127)|128);return o},us=Math.round(6e7/(S.bpm||100));
